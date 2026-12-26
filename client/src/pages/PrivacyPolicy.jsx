@@ -54,13 +54,24 @@ export default function PrivacyPolicy() {
         <ul style={{ paddingLeft: '22px', marginBottom: '26px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <li><strong>Election Commission of India (General, Assembly &amp; By-Elections):</strong> <a href="https://www.eci.gov.in/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>https://www.eci.gov.in/</a> &amp; <a href="https://results.eci.gov.in/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>https://results.eci.gov.in/</a></li>
           <li><strong>Parliament of India — Digital Sansad (MPs, Bills &amp; Debates):</strong> <a href="https://sansad.in/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>https://sansad.in/</a></li>
+          <li><strong>Prime Minister of India Official Portal:</strong> <a href="https://www.pmindia.gov.in/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>https://www.pmindia.gov.in/</a></li>
+          <li><strong>Office of the Registrar General &amp; Census Commissioner (Demographics):</strong> <a href="https://censusindia.gov.in/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>https://censusindia.gov.in/</a></li>
           <li><strong>Local Government Directory &amp; Panchayati Raj Tiers:</strong> <a href="https://lgdirectory.gov.in/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>https://lgdirectory.gov.in/</a> &amp; <a href="https://panchayat.gov.in/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>https://panchayat.gov.in/</a></li>
           <li><strong>Ministry of Housing &amp; Urban Affairs (Urban Local Bodies):</strong> <a href="https://www.mohua.gov.in/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>https://www.mohua.gov.in/</a></li>
           <li><strong>National Portal of India (Central &amp; State Portals):</strong> <a href="https://www.india.gov.in/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>https://www.india.gov.in/</a></li>
+          <li><strong>Public Reference Archives (Non-Government):</strong> <a href="https://prsindia.org/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>prsindia.org</a>, <a href="https://myneta.info/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>myneta.info</a>, &amp; <a href="https://lokdhaba.ashoka.edu.in/" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>lokdhaba.ashoka.edu.in</a></li>
         </ul>
 
         <div className="broadsheet-section-header">
-          <h2 className="broadsheet-section-title">III. Data Stewardship &amp; Security</h2>
+          <h2 className="broadsheet-section-title">III. Advertising &amp; Cookies (Google AdSense)</h2>
+        </div>
+        <p style={{ marginBottom: '26px' }}>
+          We use <strong>Google AdSense</strong> to display advertisements on our website. Third-party vendors, including Google, use cookies to serve ads based on a visitor’s prior visits to this website or other websites. Google’s use of advertising cookies enables it and its partners to serve ads based on your visits to Opinar and other sites on the Internet. You may opt out of personalized advertising by visiting{' '}
+          <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer" style={{ color: '#0369A1', textDecoration: 'underline' }}>Google Ads Settings</a>.
+        </p>
+
+        <div className="broadsheet-section-header">
+          <h2 className="broadsheet-section-title">IV. Data Stewardship &amp; Security</h2>
         </div>
         <ul style={{ paddingLeft: '22px', marginBottom: '26px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <li>We <strong>never sell or broker</strong> citizen data to third-party data merchants or political advertisers.</li>
@@ -68,7 +79,7 @@ export default function PrivacyPolicy() {
         </ul>
 
         <div className="broadsheet-section-header">
-          <h2 className="broadsheet-section-title">IV. Citizen Rights &amp; Record Removal</h2>
+          <h2 className="broadsheet-section-title">V. Citizen Rights &amp; Record Removal</h2>
         </div>
         <p style={{ margin: 0 }}>
           Citizens retain full control over their public dossier. You may remove your filed public letters at any time or request complete account erasure by addressing the Editorial &amp; Data Desk at <strong>support@opinar.in</strong>.

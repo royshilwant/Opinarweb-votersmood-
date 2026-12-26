@@ -442,15 +442,26 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
 
               <span style={{ height: '18px', width: '1px', backgroundColor: 'var(--rule-hairline)' }} />
 
-              {/* Representatives Directory */}
-              <button onClick={() => navigateTo('/directory', 'directory')} style={navBtnStyle(isLeadersActive)}>
+              {/* Representatives Directory (temporarily disabled) */}
+              <button
+                type="button"
+                disabled
+                aria-disabled="true"
+                title="Representatives directory is temporarily unavailable"
+                style={{
+                  ...navBtnStyle(false),
+                  opacity: 0.45,
+                  cursor: 'not-allowed',
+                  pointerEvents: 'none'
+                }}
+              >
                 <span>Representatives</span>
                 <span
                   style={{
                     fontFamily: 'var(--font-mono)',
                     fontSize: '9.5px',
                     fontWeight: 700,
-                    border: isLeadersActive ? '1px solid rgba(255,255,255,0.5)' : '1px solid var(--ink-black)',
+                    border: '1px solid var(--ink-black)',
                     padding: '0 4px'
                   }}
                 >
@@ -822,7 +833,22 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
             <button onClick={() => navigateTo('/parliament', 'parliament')} className="btn-ghost" style={{ textAlign: 'left', padding: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <EditorialFeed size={15} /> <span>III. Parliament Bills &amp; MLCs</span>
             </button>
-            <button onClick={() => navigateTo('/directory', 'directory')} className="btn-ghost" style={{ textAlign: 'left', padding: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              className="btn-ghost"
+              style={{
+                textAlign: 'left',
+                padding: '10px',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                opacity: 0.45,
+                cursor: 'not-allowed',
+                pointerEvents: 'none'
+              }}
+            >
               <AssemblyPillar size={15} /> <span>IV. Representatives (4,111+)</span>
             </button>
             <button onClick={() => navigateTo('/polls', 'polls')} className="btn-ghost" style={{ textAlign: 'left', padding: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -863,16 +889,18 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
           { id: 'discussions', label: 'Front', path: '/', icon: SignalPulse },
           { id: 'elections', label: 'Atlas', path: '/elections/map', icon: AssemblyPillar },
           { id: 'parliament', label: 'Bills', path: '/parliament', icon: EditorialFeed },
-          { id: 'directory', label: 'Leaders', path: '/directory', icon: AssemblyPillar },
+          { id: 'directory', label: 'Leaders', path: '/directory', icon: AssemblyPillar, disabled: true },
           { id: 'polls', label: 'Ballots', path: '/polls', icon: BallotBox }
         ].map((item) => {
           const IconComp = item.icon;
-          const active = item.id === activeTab || (item.id === 'elections' && isElectionsActive) || (item.id === 'directory' && isLeadersActive);
+          const active = !item.disabled && (item.id === activeTab || (item.id === 'elections' && isElectionsActive) || (item.id === 'directory' && isLeadersActive));
           return (
             <button
               key={`mob-bar-${item.id}`}
               type="button"
-              onClick={() => navigateTo(item.path, item.id)}
+              disabled={!!item.disabled}
+              aria-disabled={item.disabled ? 'true' : undefined}
+              onClick={item.disabled ? undefined : () => navigateTo(item.path, item.id)}
               style={{
                 background: active ? 'var(--ink-black)' : 'transparent',
                 border: 'none',
@@ -880,7 +908,9 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
                 flexDirection: 'column',
                 alignItems: 'center',
                 gap: '2px',
-                cursor: 'pointer',
+                cursor: item.disabled ? 'not-allowed' : 'pointer',
+                opacity: item.disabled ? 0.4 : 1,
+                pointerEvents: item.disabled ? 'none' : 'auto',
                 color: active ? '#FFFFFF' : 'var(--ink-slate)',
                 fontFamily: 'var(--font-mono)',
                 fontWeight: active ? 700 : 600,

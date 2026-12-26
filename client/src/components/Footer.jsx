@@ -32,7 +32,7 @@ const SECTIONS = [
   {
     heading: 'IV. Directory & Colophon',
     links: [
-      { label: 'Elected Representatives (4,111+)', path: '/directory' },
+      { label: 'Elected Representatives (4,111+)', path: '/directory', disabled: true },
       { label: 'Uttar Pradesh Assembly Register', path: '/elections/state/uttar-pradesh' },
       { label: 'Maharashtra Assembly Register', path: '/elections/state/maharashtra' },
       { label: 'Privacy Policy & Terms of Service', path: '/privacy-policy' }
@@ -121,20 +121,36 @@ export default function Footer({ onNavigatePath }) {
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '7px' }}>
                 {sec.links.map((lnk) => (
                   <li key={lnk.path}>
-                    <a
-                      href={lnk.path}
-                      onClick={(e) => go(e, lnk.path)}
-                      style={{
-                        fontFamily: 'var(--font-editorial)',
-                        fontSize: '14px',
-                        color: 'var(--ink-graphite)',
-                        textDecoration: 'none'
-                      }}
-                      onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--ink-black)'; e.currentTarget.style.textDecoration = 'underline'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--ink-graphite)'; e.currentTarget.style.textDecoration = 'none'; }}
-                    >
-                      {lnk.label}
-                    </a>
+                    {lnk.disabled ? (
+                      <span
+                        aria-disabled="true"
+                        style={{
+                          fontFamily: 'var(--font-editorial)',
+                          fontSize: '14px',
+                          color: 'var(--ink-graphite)',
+                          opacity: 0.45,
+                          cursor: 'not-allowed',
+                          pointerEvents: 'none'
+                        }}
+                      >
+                        {lnk.label}
+                      </span>
+                    ) : (
+                      <a
+                        href={lnk.path}
+                        onClick={(e) => go(e, lnk.path)}
+                        style={{
+                          fontFamily: 'var(--font-editorial)',
+                          fontSize: '14px',
+                          color: 'var(--ink-graphite)',
+                          textDecoration: 'none'
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--ink-black)'; e.currentTarget.style.textDecoration = 'underline'; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--ink-graphite)'; e.currentTarget.style.textDecoration = 'none'; }}
+                      >
+                        {lnk.label}
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>

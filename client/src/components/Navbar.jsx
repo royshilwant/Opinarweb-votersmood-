@@ -7,93 +7,116 @@ import StreakBadge from './StreakBadge';
 import statesDistrictsData from '../data/india_states_districts.json';
 import municipalData from '../data/municipal_elections_data.json';
 
-const EditorialFeed = ({ size = 14 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <rect x="3" y="3" width="18" height="18" />
-    <path d="M7 8h10M7 12h10M7 16h6" />
-  </svg>
+const Live2027Icon = ({ size = 24 }) => (
+  <span className="live-2027-icon-wrap" aria-hidden="true">
+    <img
+      src="/images/live-2027-icon.png"
+      alt=""
+      width={size}
+      height={size}
+      className="live-2027-icon-img"
+      style={{ width: `${size}px`, height: `${size}px` }}
+    />
+    <span className="live-2027-blink-dot" />
+  </span>
 );
 
-const BallotBox = ({ size = 14 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M18 20V10M12 20V4M6 20v-6" />
-  </svg>
-);
-
-const AssemblyPillar = ({ size = 14 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <path d="M3 21h18M3 7h18M6 7v14M10 7v14M14 7v14M18 7v14M12 3l9 4H3l9-4z" />
-  </svg>
-);
-
-const SignalPulse = ({ size = 14 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+const PulseIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
     <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
   </svg>
 );
 
-const SearchIcon = ({ size = 14 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+const PillarIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <path d="M3 21h18M3 7h18M6 7v14M10 7v14M14 7v14M18 7v14M12 3l9 4H3l9-4z" />
+  </svg>
+);
+
+const BillIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <rect x="4" y="3" width="16" height="18" />
+    <path d="M8 8h8M8 12h8M8 16h5" />
+  </svg>
+);
+
+const BallotIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <path d="M18 20V10M12 20V4M6 20v-6" />
+  </svg>
+);
+
+const UserIcon = ({ size = 19 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <circle cx="12" cy="8" r="4" />
+    <path d="M5 20c0-3.87 3.13-7 7-7s7 3.13 7 7" />
+  </svg>
+);
+
+const SearchIcon = ({ size = 18 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
     <circle cx="11" cy="11" r="7" />
     <path d="m21 21-4.35-4.35" />
   </svg>
 );
 
+const MenuIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);
+
+const CloseIcon = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+    <path d="M18 6 6 18M6 6l12 12" />
+  </svg>
+);
+
 const ELECTION_TIERS = [
-  { id: 'MAP', numeral: 'I.', label: 'Cartographic India Atlas', desc: '543 Lok Sabha PCs, States & Districts Map', badge: 'ATLAS', path: '/elections/map' },
-  { id: 'LOK_SABHA', numeral: 'II.', label: 'Lok Sabha (General)', desc: '543 Parliamentary constituencies (1952–2024)', badge: '543 SEATS', path: '/elections/lok-sabha' },
-  { id: 'ASSEMBLY', numeral: 'III.', label: 'State Assemblies & MLC', desc: 'Vidhan Sabha cycles across 31 States & UTs', badge: '31 STATES', path: '/elections/state' },
-  { id: 'MUNICIPAL', numeral: 'IV.', label: 'Municipal & Civic Wards', desc: 'Mahanagar Palika, Nagar Palika & Ward rolls', badge: `${municipalData.length} BODIES`, path: '/elections/municipal' },
-  { id: 'PANCHAYAT', numeral: 'V.', label: 'Panchayati Raj (Rural)', desc: 'Zilla Parishad, Block Samiti & Gram tiers', badge: '700+ DIST', path: '/elections/panchayats' },
-  { id: 'BY_ELECTION', numeral: 'VI.', label: 'By-Elections Chronicle', desc: 'Lok Sabha, Assembly & local bypoll returns', badge: 'BYPOLLS', path: '/elections/by-elections' }
+  { id: 'MAP', label: 'India Electoral Atlas', path: '/elections/map' },
+  { id: 'LOK_SABHA', label: 'Lok Sabha (1952–2024)', path: '/elections/lok-sabha' },
+  { id: 'ASSEMBLY', label: 'State Assemblies', path: '/elections/state' },
+  { id: 'MUNICIPAL', label: 'Municipal & Wards', path: '/elections/municipal' },
+  { id: 'PANCHAYAT', label: 'Panchayati Raj', path: '/elections/panchayats' },
+  { id: 'BY_ELECTION', label: 'By-Elections', path: '/elections/by-elections' }
 ];
 
-const PARLIAMENT_ITEMS = [
-  { id: 'bills', numeral: 'I.', label: 'Bills & Citizen Referendum', desc: 'Union & State Bills summarised with public vote', badge: 'DOCKET', path: '/parliament' },
-  { id: 'speeches', numeral: 'II.', label: 'Notable Floor Speeches', desc: 'Landmark Lok Sabha & Assembly debate stances', badge: 'HANSARD', path: '/parliament?tab=speeches' },
-  { id: 'mlc', numeral: 'III.', label: 'Vidhan Parishad (MLCs)', desc: 'Bicameral legislative councils across 6 states', badge: '6 STATES', path: '/parliament?tab=mlc' }
-];
+const slugify = (val) =>
+  String(val || '')
+    .replace(/&/g, 'and')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 
-const POLL_INSIGHTS_ITEMS = [
-  { id: 'polls-live', numeral: 'I.', label: 'Public Sentiment Ballots', desc: 'Vote on ongoing elections & civic surveys', badge: 'BALLOT', path: '/polls' },
-  { id: 'polls-leaderboard', numeral: 'II.', label: 'Approval Standings Ledger', desc: 'Citizen satisfaction & backing rankings', badge: 'LEDGER', path: '/polls?view=leaderboard' },
-  { id: 'insights-stories', numeral: 'III.', label: 'Editorial Dispatches & Briefs', desc: 'Investigative reports & political analysis', badge: 'DISPATCH', path: '/insights' }
-];
-
-const slugify = (val) => String(val || '').replace(/&/g, 'and').toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-export default function Navbar({ activeTab = 'discussions', electionCategory = 'LOK_SABHA', setActiveTab, onNavigatePath, onSelectLeader, openRegisterModal: propOpenRegisterModal }) {
+export default function Navbar({
+  activeTab = 'discussions',
+  electionCategory = 'LOK_SABHA',
+  setActiveTab,
+  onNavigatePath,
+  onSelectLeader,
+  openRegisterModal: propOpenRegisterModal
+}) {
   const { user, userProfile, logout, isAdmin, openRegisterModal: contextOpenRegisterModal } = useAuth();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [mobileElectionsOpen, setMobileElectionsOpen] = useState(false);
   const [avatarModalOpen, setAvatarModalOpen] = useState(false);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
-  const [openMenu, setOpenMenu] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
 
+  const [searchExpanded, setSearchExpanded] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchOpen, setSearchOpen] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [leaderHits, setLeaderHits] = useState([]);
   const [activeResultIdx, setActiveResultIdx] = useState(-1);
   const [locSearch, setLocSearch] = useState(() => (typeof window !== 'undefined' ? window.location.search : ''));
   const [locPath, setLocPath] = useState(() => (typeof window !== 'undefined' ? window.location.pathname : '/'));
 
-  useEffect(() => {
-    const syncLocation = () => {
-      setLocSearch(window.location.search);
-      setLocPath(window.location.pathname);
-    };
-    window.addEventListener('popstate', syncLocation);
-    return () => window.removeEventListener('popstate', syncLocation);
-  }, []);
-
   const dropdownRef = useRef(null);
-  const navMenusRef = useRef(null);
-  const searchWrapRef = useRef(null);
   const searchInputRef = useRef(null);
-  const closeHoverTimeout = useRef(null);
+  const drawerRef = useRef(null);
+  const drawerTriggerRef = useRef(null);
 
   const handleRegisterClick = propOpenRegisterModal || contextOpenRegisterModal;
 
@@ -104,26 +127,37 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
   const isVerifiedStreak = !!(userProfile?.isVerifiedStreak || user?.isVerifiedStreak);
 
   useEffect(() => {
-    const onScroll = () => {
-      setIsScrolled(window.scrollY > 40);
+    const syncLocation = () => {
+      setLocSearch(window.location.search);
+      setLocPath(window.location.pathname);
     };
+    window.addEventListener('popstate', syncLocation);
+    return () => window.removeEventListener('popstate', syncLocation);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 24);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
+    if (searchExpanded) {
+      const id = requestAnimationFrame(() => searchInputRef.current?.focus());
+      return () => cancelAnimationFrame(id);
+    }
+  }, [searchExpanded]);
+
+  useEffect(() => {
     const handleKey = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        searchInputRef.current?.focus();
-        setSearchOpen(true);
+        setSearchExpanded(true);
       } else if (e.key === '/' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
         e.preventDefault();
-        searchInputRef.current?.focus();
-        setSearchOpen(true);
+        setSearchExpanded(true);
       } else if (e.key === 'Escape') {
-        setSearchOpen(false);
-        setOpenMenu(null);
+        setSearchExpanded(false);
         setProfileDropdownOpen(false);
       }
     };
@@ -136,16 +170,21 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setProfileDropdownOpen(false);
       }
-      if (navMenusRef.current && !navMenusRef.current.contains(event.target)) {
-        setOpenMenu(null);
-      }
-      if (searchWrapRef.current && !searchWrapRef.current.contains(event.target)) {
-        setSearchOpen(false);
-      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    const dialog = drawerRef.current;
+    if (!dialog) return;
+    if (drawerOpen) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+      drawerTriggerRef.current?.focus();
+    }
+  }, [drawerOpen]);
 
   useEffect(() => {
     const q = searchQuery.trim();
@@ -171,35 +210,46 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
     const q = searchQuery.trim().toLowerCase();
     if (q.length < 2) return { states: [], municipals: [] };
     const states = (statesDistrictsData || [])
-      .filter(s => (s.name || '').toLowerCase().includes(q))
+      .filter((s) => (s.name || '').toLowerCase().includes(q))
       .slice(0, 3)
-      .map(s => ({ kind: 'state', id: `st-${s.name}`, label: s.name, sub: `${(s.districts || []).length} Districts • Assembly & LS`, path: `/elections/state/${slugify(s.name)}` }));
+      .map((s) => ({
+        kind: 'state',
+        id: `st-${s.name}`,
+        label: s.name,
+        sub: `${(s.districts || []).length} Districts · Assembly & LS`,
+        badge: 'STATE',
+        path: `/elections/state/${slugify(s.name)}`
+      }));
     const municipals = (municipalData || [])
-      .filter(m => (m.name || '').toLowerCase().includes(q) || (m.district || '').toLowerCase().includes(q))
+      .filter((m) => (m.name || '').toLowerCase().includes(q) || (m.district || '').toLowerCase().includes(q))
       .slice(0, 3)
-      .map(m => ({ kind: 'municipal', id: `mun-${m.id}`, label: m.name, sub: `${m.state} • ${m.totalSeats} Wards (${m.year})`, path: '/elections/municipal' }));
+      .map((m) => ({
+        kind: 'municipal',
+        id: `mun-${m.id}`,
+        label: m.name,
+        sub: `${m.state} · ${m.totalSeats} Wards (${m.year})`,
+        badge: 'MUNICIPAL',
+        path: '/elections/municipal'
+      }));
     return { states, municipals };
   }, [searchQuery]);
 
-  const combinedResults = useMemo(() => {
-    return [
-      ...leaderHits.map(l => ({
-        kind: 'leader',
-        id: l.id,
-        label: l.name,
-        sub: `${l.party || 'IND'} • ${l.constituency || 'Constituency'}, ${l.state || ''}`,
-        badge: l.pulse?.totalRatings > 0 ? `${l.pulse.approvalPct}% APPR.` : (l.type === 'MP_LS' ? 'MP' : 'MLA'),
-        path: `/directory/${l.id}`
-      })),
-      ...localMatches.states.map(s => ({ ...s, badge: 'STATE' })),
-      ...localMatches.municipals.map(m => ({ ...m, badge: 'MUNICIPAL' }))
-    ];
-  }, [leaderHits, localMatches]);
+  const combinedResults = useMemo(() => [
+    ...leaderHits.map((l) => ({
+      kind: 'leader',
+      id: l.id,
+      label: l.name,
+      sub: `${l.party || 'IND'} · ${l.constituency || 'Constituency'}, ${l.state || ''}`,
+      badge: l.pulse?.totalRatings > 0 ? `${l.pulse.approvalPct}%` : (l.type === 'MP_LS' ? 'MP' : 'MLA'),
+      path: `/directory/${l.id}`
+    })),
+    ...localMatches.states,
+    ...localMatches.municipals
+  ], [leaderHits, localMatches]);
 
   const navigateTo = (targetPath, fallbackTab = null) => {
-    setOpenMenu(null);
-    setSearchOpen(false);
-    setMobileMenuOpen(false);
+    setSearchExpanded(false);
+    setDrawerOpen(false);
     setSearchQuery('');
     if (onNavigatePath) {
       onNavigatePath(targetPath);
@@ -214,27 +264,20 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
     setLocSearch(qIdx >= 0 ? targetPath.slice(qIdx) : '');
   };
 
-  const handleNavClick = (tabId) => {
-    setOpenMenu(null);
-    setMobileMenuOpen(false);
-    if (setActiveTab) setActiveTab(tabId);
-  };
-
   const handleSearchKeyDown = (e) => {
-    if (!searchOpen && e.key !== 'Escape') setSearchOpen(true);
     if (e.key === 'ArrowDown') {
       e.preventDefault();
-      setActiveResultIdx(prev => Math.min(combinedResults.length - 1, prev + 1));
+      setActiveResultIdx((prev) => Math.min(combinedResults.length - 1, prev + 1));
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setActiveResultIdx(prev => Math.max(-1, prev - 1));
+      setActiveResultIdx((prev) => Math.max(-1, prev - 1));
     } else if (e.key === 'Enter' && combinedResults.length > 0) {
       e.preventDefault();
       const chosen = activeResultIdx >= 0 ? combinedResults[activeResultIdx] : combinedResults[0];
       if (chosen) {
         if (chosen.kind === 'leader' && onSelectLeader) {
-          setSearchOpen(false);
-          setMobileMenuOpen(false);
+          setSearchExpanded(false);
+          setDrawerOpen(false);
           setSearchQuery('');
           onSelectLeader(chosen.id);
         } else {
@@ -244,458 +287,209 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
     }
   };
 
-  const openDropdownHover = (name) => {
-    if (closeHoverTimeout.current) clearTimeout(closeHoverTimeout.current);
-    setOpenMenu(name);
-  };
-
-  const closeDropdownHover = () => {
-    closeHoverTimeout.current = setTimeout(() => setOpenMenu(null), 160);
+  const navigateToLive2027 = () => {
+    setSearchExpanded(false);
+    setDrawerOpen(false);
+    const scrollToCarousel = () => {
+      const el = document.getElementById('live-2027');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    if (window.location.pathname === '/' || window.location.pathname === '/discussions') {
+      scrollToCarousel();
+    } else {
+      navigateTo('/', 'discussions');
+      setTimeout(scrollToCarousel, 180);
+    }
   };
 
   const isElectionsActive = ['elections', 'election', 'election-year-detail', 'constituency-result', 'by-election-detail'].includes(activeTab);
-  const isLeadersActive = ['directory', 'leader-detail'].includes(activeTab);
   const isPollsInsightsActive = ['polls', 'insights'].includes(activeTab);
-
-  const navBtnStyle = (isActive) => ({
-    height: '100%',
-    background: isActive ? 'var(--ink-black)' : 'transparent',
-    color: isActive ? '#FFFFFF' : 'var(--ink-black)',
-    border: 'none',
-    fontFamily: 'var(--font-mono)',
-    fontWeight: 700,
-    fontSize: '11px',
-    letterSpacing: '0.07em',
-    textTransform: 'uppercase',
-    cursor: 'pointer',
-    padding: '0 11px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '5px',
-    transition: 'background-color 140ms ease, color 140ms ease'
-  });
-
-  const renderDropdownPanel = (title, items, activeCheck) => (
-    <div
-      style={{
-        position: 'absolute',
-        top: '100%',
-        left: 0,
-        width: '356px',
-        paddingTop: '2px',
-        zIndex: 240
-      }}
-    >
-      <div
-        style={{
-          backgroundColor: 'var(--paper-sheet)',
-          border: '1px solid var(--ink-black)',
-          borderTop: '3px solid var(--ink-black)',
-          boxShadow: 'var(--shadow-dropdown)',
-          padding: '8px'
-        }}
-      >
-        <div
-          style={{
-            fontSize: '10px',
-            fontFamily: 'var(--font-mono)',
-            fontWeight: 700,
-            color: 'var(--ink-pewter)',
-            padding: '4px 10px 8px',
-            letterSpacing: '0.12em',
-            borderBottom: '1px solid var(--rule-light)',
-            marginBottom: '4px'
-          }}
-        >
-          {title}
-        </div>
-        {items.map((item) => {
-          const isSubActive = activeCheck ? activeCheck(item) : false;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => navigateTo(item.path)}
-              style={{
-                width: '100%',
-                textAlign: 'left',
-                background: isSubActive ? 'var(--paper-tint)' : 'transparent',
-                border: isSubActive ? '1px solid var(--ink-black)' : '1px solid transparent',
-                padding: '9px 10px',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '10px',
-                marginBottom: '2px'
-              }}
-              onMouseEnter={(e) => { if (!isSubActive) e.currentTarget.style.backgroundColor = 'var(--paper-canvas)'; }}
-              onMouseLeave={(e) => { if (!isSubActive) e.currentTarget.style.backgroundColor = 'transparent'; }}
-            >
-              <span style={{ fontFamily: 'var(--font-serif)', fontWeight: 800, fontSize: '13px', color: 'var(--ink-black)', minWidth: '22px' }}>
-                {item.numeral}
-              </span>
-              <div style={{ flex: 1 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
-                  <span style={{ fontFamily: 'var(--font-serif)', fontWeight: 800, fontSize: '14px', color: 'var(--ink-black)' }}>
-                    {item.label}
-                  </span>
-                  <span
-                    style={{
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '9.5px',
-                      fontWeight: 700,
-                      padding: '1px 6px',
-                      border: '1px solid var(--rule-hairline)',
-                      backgroundColor: 'var(--paper-tint)',
-                      color: 'var(--ink-charcoal)',
-                      letterSpacing: '0.06em'
-                    }}
-                  >
-                    {item.badge}
-                  </span>
-                </div>
-                <div style={{ fontFamily: 'var(--font-editorial)', fontSize: '12.5px', color: 'var(--ink-slate)', marginTop: '2px' }}>
-                  {item.desc}
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
 
   return (
     <>
-      {/* STICKY SECTION NAVIGATION & INDEX BAR */}
-      <header
-        style={{
-          width: '100%',
-          position: 'sticky',
-          top: 0,
-          zIndex: 100,
-          backgroundColor: 'var(--paper-sheet)',
-          borderBottom: '1.5px solid var(--ink-black)',
-          boxShadow: isScrolled ? '0 4px 14px rgba(10, 10, 10, 0.08)' : 'none',
-          transition: 'box-shadow 180ms ease'
-        }}
-      >
-        <nav style={{ height: '38px', display: 'flex', alignItems: 'center', backgroundColor: 'var(--paper-sheet)' }}>
-          <div className="container page-main-container" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', height: '100%', gap: '10px', paddingTop: 0, paddingBottom: 0 }}>
+      <header className={`masthead-header ${isScrolled ? 'is-scrolled' : ''}`}>
+        <div className="container masthead-inner">
+          {/* Logo */}
+          <button
+            type="button"
+            onClick={() => navigateTo('/', 'discussions')}
+            className="masthead-brand"
+            aria-label="The Opinar — Home"
+          >
+            <img src="/opinar_logo_vector.svg" alt="" width="24" height="21" style={{ height: '21px', width: 'auto', objectFit: 'contain' }} />
+            <span className="masthead-brand-text">The Opinar</span>
+          </button>
 
-            {/* Compact Brand Mark */}
-            <div
+          {/* Desktop Core Navigation Links + Live 2027 */}
+          <nav className="masthead-nav" aria-label="Primary navigation">
+            <button
+              type="button"
               onClick={() => navigateTo('/', 'discussions')}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                cursor: 'pointer',
-                flexShrink: 0,
-                paddingRight: '8px',
-                borderRight: '1px solid var(--rule-hairline)'
-              }}
+              className={`masthead-link ${activeTab === 'discussions' ? 'is-active' : ''}`}
             >
-              <img src="/opinar_logo_vector.svg" alt="Opinar" width="22" height="19" style={{ height: '19px', objectFit: 'contain' }} />
-              <span
-                className="brand-logo-text"
-                style={{
-                  fontFamily: 'var(--font-serif)',
-                  fontSize: '15px',
-                  fontWeight: 900,
-                  letterSpacing: '0.03em',
-                  color: 'var(--ink-black)'
-                }}
-              >
-                OPINAR
-              </span>
-            </div>
+              Front Page
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('/elections/lok-sabha', 'elections')}
+              className={`masthead-link ${isElectionsActive ? 'is-active' : ''}`}
+            >
+              Elections
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('/parliament', 'parliament')}
+              className={`masthead-link ${activeTab === 'parliament' ? 'is-active' : ''}`}
+            >
+              Parliament
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('/polls', 'polls')}
+              className={`masthead-link ${isPollsInsightsActive ? 'is-active' : ''}`}
+            >
+              Polls
+            </button>
+            <button
+              type="button"
+              onClick={navigateToLive2027}
+              className="masthead-link masthead-live-link"
+              title="Live Election Update 2027"
+            >
+              <Live2027Icon size={26} />
+              <span>Live 2027</span>
+            </button>
+          </nav>
 
-            {/* Desktop Section Links */}
-            <div ref={navMenusRef} className="desktop-nav" style={{ display: 'flex', height: '100%', alignItems: 'center', flexShrink: 0 }}>
-              <button onClick={() => navigateTo('/', 'discussions')} style={navBtnStyle(activeTab === 'discussions')}>
-                <SignalPulse size={13} />
-                <span>Front Page</span>
-              </button>
-
-              <span style={{ height: '18px', width: '1px', backgroundColor: 'var(--rule-hairline)' }} />
-
-              {/* Elections — direct link to Lok Sabha (sub-tabs rendered below navbar) */}
-              <button
-                onClick={() => navigateTo('/elections/lok-sabha', 'elections')}
-                style={navBtnStyle(isElectionsActive)}
-              >
-                <AssemblyPillar size={13} />
-                <span>Elections</span>
-              </button>
-
-              <span style={{ height: '18px', width: '1px', backgroundColor: 'var(--rule-hairline)' }} />
-
-              {/* Parliament — direct link */}
-              <button
-                onClick={() => navigateTo('/parliament', 'parliament')}
-                style={navBtnStyle(activeTab === 'parliament')}
-              >
-                <EditorialFeed size={13} />
-                <span>Parliament</span>
-              </button>
-
-              <span style={{ height: '18px', width: '1px', backgroundColor: 'var(--rule-hairline)' }} />
-
-              {/* Representatives Directory (temporarily disabled) */}
-              <button
-                type="button"
-                disabled
-                aria-disabled="true"
-                title="Representatives directory is temporarily unavailable"
-                style={{
-                  ...navBtnStyle(false),
-                  opacity: 0.45,
-                  cursor: 'not-allowed',
-                  pointerEvents: 'none'
-                }}
-              >
-                <span>Representatives</span>
-                <span
+          {/* Desktop Actions: Profile / Register (search hidden for now) */}
+          <div className="masthead-actions">
+            {user ? (
+              <div ref={dropdownRef} style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  onClick={() => setProfileDropdownOpen((prev) => !prev)}
                   style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: '9.5px',
-                    fontWeight: 700,
-                    border: '1px solid var(--ink-black)',
-                    padding: '0 4px'
-                  }}
-                >
-                  4.1K
-                </span>
-              </button>
-
-              <span style={{ height: '18px', width: '1px', backgroundColor: 'var(--rule-hairline)' }} />
-
-              {/* Polls & Dispatches — direct link */}
-              <button
-                onClick={() => navigateTo('/polls', 'polls')}
-                style={navBtnStyle(isPollsInsightsActive)}
-              >
-                <BallotBox size={13} />
-                <span>Polls &amp; Dispatches</span>
-              </button>
-            </div>
-
-            {/* Desktop Omni-Search */}
-            <div ref={searchWrapRef} className="navbar-omnisearch-desktop navbar-omnisearch-wrap" style={{ position: 'relative', flex: '1 1 210px', maxWidth: '280px', minWidth: '150px' }}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  backgroundColor: searchOpen ? 'var(--paper-sheet)' : 'var(--paper-canvas)',
-                  border: searchOpen ? '1px solid var(--ink-black)' : '1px solid var(--rule-hairline)',
-                  padding: '0 8px',
-                  height: '26px'
-                }}
-              >
-                <span style={{ color: 'var(--ink-slate)', display: 'flex', alignItems: 'center' }}>
-                  <SearchIcon size={13} />
-                </span>
-                <input
-                  ref={searchInputRef}
-                  type="text"
-                  value={searchQuery}
-                  onFocus={() => setSearchOpen(true)}
-                  onChange={(e) => { setSearchQuery(e.target.value); setActiveResultIdx(-1); setSearchOpen(true); }}
-                  onKeyDown={handleSearchKeyDown}
-                  placeholder="Index: MP, MLA, State..."
-                  aria-label="Global Gazette Index Search"
-                  className="borderless-input"
-                  style={{ padding: 0, fontSize: '12px', fontFamily: 'var(--font-sans)', width: '100%', height: '100%' }}
-                />
-                {searchQuery ? (
-                  <button
-                    type="button"
-                    onClick={() => { setSearchQuery(''); setLeaderHits([]); }}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '11px', color: 'var(--ink-slate)', padding: 0 }}
-                    aria-label="Clear search"
-                  >
-                    ✕
-                  </button>
-                ) : (
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '9.5px', color: 'var(--ink-slate)', border: '1px solid var(--rule-hairline)', padding: '0 4px', flexShrink: 0 }}>
-                    /
-                  </span>
-                )}
-              </div>
-
-              {searchOpen && (searchQuery.trim().length >= 2) && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: 'calc(100% + 4px)',
-                    right: 0,
-                    width: '370px',
-                    maxWidth: '90vw',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    cursor: 'pointer',
                     backgroundColor: 'var(--paper-sheet)',
                     border: '1px solid var(--ink-black)',
-                    borderTop: '3px solid var(--ink-black)',
-                    boxShadow: 'var(--shadow-dropdown)',
-                    padding: '8px',
-                    zIndex: 250,
-                    maxHeight: '420px',
-                    overflowY: 'auto'
+                    padding: '3px 10px 3px 4px',
+                    height: '36px'
                   }}
+                  aria-expanded={profileDropdownOpen}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10px', fontFamily: 'var(--font-mono)', color: 'var(--ink-pewter)', padding: '2px 8px 6px', borderBottom: '1px solid var(--rule-light)', marginBottom: '6px' }}>
-                    <span>GAZETTE ARCHIVE INDEX</span>
-                    <span>{searchLoading ? 'INDEXING...' : `${combinedResults.length} ENTRIES`}</span>
-                  </div>
-
-                  {!searchLoading && combinedResults.length === 0 ? (
-                    <div style={{ padding: '14px 10px', fontSize: '13px', fontFamily: 'var(--font-editorial)', fontStyle: 'italic', color: 'var(--ink-slate)', textAlign: 'center' }}>
-                      No representative, state, or municipality matched “{searchQuery}”.
-                    </div>
-                  ) : (
-                    combinedResults.map((item, idx) => (
-                      <button
-                        key={`${item.kind}-${item.id}`}
-                        type="button"
-                        onClick={() => {
-                          if (item.kind === 'leader' && onSelectLeader) {
-                            setSearchOpen(false);
-                            setSearchQuery('');
-                            onSelectLeader(item.id);
-                          } else {
-                            navigateTo(item.path);
-                          }
-                        }}
-                        style={{
-                          width: '100%',
-                          textAlign: 'left',
-                          background: idx === activeResultIdx ? 'var(--paper-tint)' : 'transparent',
-                          border: 'none',
-                          borderBottom: '1px solid var(--rule-light)',
-                          padding: '8px 10px',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: '8px'
-                        }}
-                      >
-                        <div style={{ minWidth: 0 }}>
-                          <div style={{ fontFamily: 'var(--font-serif)', fontSize: '13.5px', fontWeight: 700, color: 'var(--ink-black)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {item.label}
-                          </div>
-                          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', color: 'var(--ink-slate)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {item.sub}
-                          </div>
-                        </div>
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '9.5px', fontWeight: 700, padding: '2px 6px', border: '1px solid var(--ink-black)', backgroundColor: 'var(--paper-tint)', color: 'var(--ink-black)', flexShrink: 0 }}>
-                          {item.badge}
-                        </span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Desktop Right Actions */}
-            <div className="desktop-nav" style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
-              {isAdmin && (
-                <button onClick={() => handleNavClick('admin')} className="btn-secondary" style={{ height: '26px', padding: '0 9px', fontSize: '10px' }}>
-                  DESK ADMIN
+                  <img
+                    src={userAvatar}
+                    alt=""
+                    style={{ width: '26px', height: '26px', objectFit: 'cover', borderRadius: '9999px' }}
+                  />
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', fontWeight: 700, color: 'var(--ink-black)', maxWidth: '100px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    {userProfile?.displayName || user.email?.split('@')[0]}
+                  </span>
+                  {isVerifiedStreak && <StreakBadge isVerified={true} size="14px" fontSize="9px" />}
                 </button>
-              )}
 
-              {user ? (
-                <div ref={dropdownRef} style={{ position: 'relative' }}>
+                {profileDropdownOpen && (
                   <div
-                    onClick={() => setProfileDropdownOpen(!profileDropdownOpen)}
-                    title="Citizen Dossier Menu"
                     style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      cursor: 'pointer',
-                      backgroundColor: profileDropdownOpen ? 'var(--paper-tint)' : 'var(--paper-sheet)',
+                      position: 'absolute',
+                      top: 'calc(100% + 6px)',
+                      right: 0,
+                      width: '240px',
+                      backgroundColor: 'var(--paper-sheet)',
                       border: '1px solid var(--ink-black)',
-                      padding: '2px 10px 2px 3px'
+                      boxShadow: '0 8px 24px rgba(17, 17, 17, 0.1)',
+                      padding: '12px',
+                      zIndex: 240
                     }}
                   >
-                    <img
-                      src={userAvatar}
-                      alt="Citizen Portrait"
-                      style={{ width: '26px', height: '26px', border: '1px solid var(--rule-hairline)', backgroundColor: '#FFFFFF' }}
-                    />
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', fontWeight: 700, color: 'var(--ink-black)', maxWidth: '100px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                      {userProfile?.displayName || user.email?.split('@')[0]}
-                    </span>
-                    {isVerifiedStreak && <StreakBadge isVerified={true} size="15px" fontSize="10px" />}
-                    <span style={{ fontSize: '8px', color: 'var(--ink-slate)' }}>
-                      {profileDropdownOpen ? '▲' : '▼'}
-                    </span>
-                  </div>
-
-                  {profileDropdownOpen && (
-                    <div
-                      style={{
-                        position: 'absolute',
-                        top: 'calc(100% + 4px)',
-                        right: 0,
-                        width: '250px',
-                        backgroundColor: 'var(--paper-sheet)',
-                        border: '1px solid var(--ink-black)',
-                        borderTop: '3px solid var(--ink-black)',
-                        boxShadow: 'var(--shadow-dropdown)',
-                        padding: '12px',
-                        zIndex: 240
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingBottom: '10px', borderBottom: '1px solid var(--rule-hairline)', marginBottom: '8px' }}>
-                        <img src={userAvatar} alt="User" style={{ width: '36px', height: '36px', border: '1px solid var(--ink-black)' }} />
-                        <div style={{ overflow: 'hidden' }}>
-                          <div style={{ fontFamily: 'var(--font-serif)', fontSize: '14px', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {userProfile?.displayName || user.email?.split('@')[0]}
-                          </div>
-                          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--ink-pewter)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                            {user.email}
-                          </div>
-                        </div>
+                    <div style={{ paddingBottom: '10px', borderBottom: '1px solid var(--rule-hairline)', marginBottom: '8px' }}>
+                      <div style={{ fontFamily: 'var(--font-serif)', fontSize: '15px', fontWeight: 700 }}>
+                        {userProfile?.displayName || user.email?.split('@')[0]}
                       </div>
-                      <div style={{ backgroundColor: 'var(--paper-tint)', border: '1px solid var(--rule-hairline)', padding: '6px 10px', marginBottom: '8px', fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-charcoal)' }}>
-                        § {userProfile?.constituency || 'Mumbai South'}, {userProfile?.state || 'MH'}
+                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--ink-slate)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                        {user.email}
                       </div>
-                      <button onClick={() => { setProfileModalOpen(true); setProfileDropdownOpen(false); }} className="btn-ghost" style={{ width: '100%', textAlign: 'left', padding: '8px 10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span>I.</span> Edit Citizen Dossier
-                      </button>
-                      <button onClick={() => { setAvatarModalOpen(true); setProfileDropdownOpen(false); }} className="btn-ghost" style={{ width: '100%', textAlign: 'left', padding: '8px 10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span>II.</span> Engraving Portrait
-                      </button>
-                      <button onClick={() => { logout(); setProfileDropdownOpen(false); }} className="btn-ghost" style={{ width: '100%', textAlign: 'left', padding: '8px 10px', display: 'flex', alignItems: 'center', gap: '8px', borderTop: '1px solid var(--rule-light)', marginTop: '4px' }}>
-                        <span>✕</span> Sign Out
-                      </button>
                     </div>
-                  )}
-                </div>
-              ) : (
-                <button onClick={handleRegisterClick} className="btn-primary" style={{ height: '26px', padding: '0 11px', fontSize: '10.5px' }}>
-                  REGISTER VOTER
-                </button>
-              )}
-            </div>
+                    {isAdmin && (
+                      <button
+                        type="button"
+                        onClick={() => { navigateTo('/admin', 'admin'); setProfileDropdownOpen(false); }}
+                        className="btn-ghost"
+                        style={{ width: '100%', textAlign: 'left', justifyContent: 'flex-start' }}
+                      >
+                        Desk Admin
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => { setProfileModalOpen(true); setProfileDropdownOpen(false); }}
+                      className="btn-ghost"
+                      style={{ width: '100%', textAlign: 'left', justifyContent: 'flex-start' }}
+                    >
+                      Edit Dossier
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setAvatarModalOpen(true); setProfileDropdownOpen(false); }}
+                      className="btn-ghost"
+                      style={{ width: '100%', textAlign: 'left', justifyContent: 'flex-start' }}
+                    >
+                      Portrait Avatar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { logout(); setProfileDropdownOpen(false); }}
+                      className="btn-ghost"
+                      style={{ width: '100%', textAlign: 'left', justifyContent: 'flex-start', borderTop: '1px solid var(--rule-hairline)', marginTop: '4px', paddingTop: '8px' }}
+                    >
+                      Sign Out
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={handleRegisterClick}
+                className="masthead-register-btn"
+              >
+                Register
+              </button>
+            )}
+          </div>
 
-            {/* Mobile Hamburger Toggle */}
+          {/* Mobile Controls: Profile Icon (replaces hamburger & search) */}
+          <div className="masthead-mobile-controls">
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="mobile-hamburger"
-              aria-label="Toggle Gazette Index"
-              style={{ display: 'none', background: 'none', border: '1px solid var(--ink-black)', fontSize: '15px', fontFamily: 'var(--font-mono)', cursor: 'pointer', padding: '4px 10px', color: 'var(--ink-black)' }}
+              type="button"
+              onClick={() => {
+                if (user) {
+                  setProfileModalOpen(true);
+                } else if (handleRegisterClick) {
+                  handleRegisterClick();
+                }
+              }}
+              className="masthead-icon-btn"
+              aria-label={user ? 'Open profile' : 'Sign in or register'}
+              title={user ? 'Profile' : 'Sign in / Register'}
             >
-              {mobileMenuOpen ? '✕ CLOSE' : '☰ SECTIONS'}
+              {user ? (
+                <img
+                  src={userAvatar}
+                  alt=""
+                  style={{ width: '28px', height: '28px', borderRadius: '9999px', objectFit: 'cover', border: '1px solid var(--ink-black)' }}
+                />
+              ) : (
+                <UserIcon size={20} />
+              )}
             </button>
           </div>
-        </nav>
+        </div>
 
-        {/* Minimal Horizontal Sub-Tab Strip (Selected = Gray + bottom ink rule, Others = White) */}
+        {/* Subtle Sub-Tab Strip (only on Elections, Parliament, Polls/Insights) */}
         {(isElectionsActive || activeTab === 'parliament' || isPollsInsightsActive) && (() => {
           const params = new URLSearchParams(locSearch);
           const tabParam = params.get('tab');
@@ -705,7 +499,7 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
                 { id: 'LOK_SABHA', label: 'Lok Sabha', path: '/elections/lok-sabha', active: activeTab !== 'by-election-detail' && electionCategory === 'LOK_SABHA' },
                 { id: 'ASSEMBLY', label: 'State Assembly', path: '/elections/state', active: activeTab !== 'by-election-detail' && electionCategory === 'ASSEMBLY' },
                 { id: 'MAP', label: 'India Atlas', path: '/elections/map', active: activeTab !== 'by-election-detail' && electionCategory === 'MAP' },
-                { id: 'MUNICIPAL', label: 'Municipal & Wards', path: '/elections/municipal', active: activeTab !== 'by-election-detail' && electionCategory === 'MUNICIPAL' },
+                { id: 'MUNICIPAL', label: 'Municipal', path: '/elections/municipal', active: activeTab !== 'by-election-detail' && electionCategory === 'MUNICIPAL' },
                 { id: 'PANCHAYAT', label: 'Panchayati Raj', path: '/elections/panchayats', active: activeTab !== 'by-election-detail' && electionCategory === 'PANCHAYAT' },
                 { id: 'BY_ELECTION', label: 'By-Elections', path: '/elections/by-elections', active: activeTab === 'by-election-detail' || electionCategory === 'BY_ELECTION' }
               ]
@@ -717,57 +511,20 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
               ]
             : [
                 { id: 'polls-live', label: 'Public Ballots', path: '/polls', active: activeTab === 'polls' && viewParam !== 'leaderboard' },
-                { id: 'polls-leaderboard', label: 'Standings Ledger', path: '/polls?view=leaderboard', active: activeTab === 'polls' && viewParam === 'leaderboard' },
-                { id: 'insights', label: 'Editorial Dispatches', path: '/insights', active: activeTab === 'insights' }
+                { id: 'polls-leaderboard', label: 'Standings', path: '/polls?view=leaderboard', active: activeTab === 'polls' && viewParam === 'leaderboard' },
+                { id: 'insights', label: 'Dispatches', path: '/insights', active: activeTab === 'insights' }
               ];
           const fallbackTab = isElectionsActive ? 'elections' : (activeTab === 'parliament' ? 'parliament' : null);
 
           return (
-            <div
-              style={{
-                height: '28px',
-                backgroundColor: '#FFFFFF',
-                borderTop: '1px solid #CBD5E1',
-                display: 'flex',
-                alignItems: 'stretch',
-                overflowX: 'auto'
-              }}
-            >
-              <div
-                className="container page-main-container"
-                style={{
-                  display: 'flex',
-                  alignItems: 'stretch',
-                  height: '100%',
-                  gap: '0px',
-                  paddingTop: 0,
-                  paddingBottom: 0
-                }}
-              >
-                {subTabs.map((sub, idx) => (
+            <div className="masthead-subbar hide-scroll">
+              <div className="container masthead-subbar-inner">
+                {subTabs.map((sub) => (
                   <button
                     key={sub.id}
                     type="button"
                     onClick={() => navigateTo(sub.path, fallbackTab)}
-                    style={{
-                      height: '100%',
-                      padding: '0 13px',
-                      border: 'none',
-                      borderLeft: idx === 0 ? '1px solid #E2E8F0' : 'none',
-                      borderRight: '1px solid #E2E8F0',
-                      borderBottom: sub.active ? '2px solid #0A0A0A' : '2px solid transparent',
-                      backgroundColor: sub.active ? '#D1D5DB' : '#FFFFFF',
-                      color: sub.active ? '#0A0A0A' : '#334155',
-                      fontFamily: 'var(--font-mono)',
-                      fontSize: '10px',
-                      fontWeight: sub.active ? 800 : 600,
-                      letterSpacing: '0.05em',
-                      textTransform: 'uppercase',
-                      cursor: 'pointer',
-                      whiteSpace: 'nowrap',
-                      flexShrink: 0,
-                      transition: 'background-color 120ms ease, color 120ms ease'
-                    }}
+                    className={`masthead-subtab ${sub.active ? 'is-active' : ''}`}
                   >
                     {sub.label}
                   </button>
@@ -776,155 +533,196 @@ export default function Navbar({ activeTab = 'discussions', electionCategory = '
             </div>
           );
         })()}
+      </header>
 
-        {/* Mobile Slide-Down Broadsheet Index Drawer */}
-        {mobileMenuOpen && (
-          <div style={{ backgroundColor: 'var(--paper-sheet)', borderTop: '2px solid var(--ink-black)', padding: '14px 16px 20px', display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '80vh', overflowY: 'auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: 'var(--paper-canvas)', border: '1px solid var(--ink-black)', padding: '0 10px', height: '38px' }}>
-              <SearchIcon size={14} />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => { setSearchQuery(e.target.value); setSearchOpen(true); }}
-                onKeyDown={handleSearchKeyDown}
-                placeholder="Search MP, MLA, State or City..."
-                className="borderless-input"
-                style={{ padding: 0, fontSize: '13px', width: '100%' }}
-              />
-            </div>
+      {/* Mobile Slide-Over Navigation Drawer (<dialog>) */}
+      <dialog
+        ref={drawerRef}
+        id="mobile-nav-drawer"
+        className="nav-drawer"
+        aria-label="Navigation menu"
+        onClick={(e) => {
+          if (e.target === drawerRef.current) setDrawerOpen(false);
+        }}
+        onCancel={(e) => {
+          e.preventDefault();
+          setDrawerOpen(false);
+        }}
+      >
+        <div className="nav-drawer-sheet">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '16px', borderBottom: '1px solid var(--ink-black)', marginBottom: '8px' }}>
+            <span style={{ fontFamily: 'var(--font-serif)', fontSize: '20px', fontWeight: 900 }}>The Opinar</span>
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(false)}
+              className="masthead-icon-btn"
+              aria-label="Close menu"
+              autoFocus
+            >
+              <CloseIcon size={20} />
+            </button>
+          </div>
 
-            {searchQuery.trim().length >= 2 && combinedResults.length > 0 && (
-              <div style={{ border: '1px solid var(--ink-black)', padding: '6px', backgroundColor: 'var(--paper-canvas)' }}>
-                {combinedResults.slice(0, 6).map((item) => (
-                  <button
-                    key={`mob-${item.kind}-${item.id}`}
-                    type="button"
-                    onClick={() => navigateTo(item.path)}
-                    style={{ width: '100%', textAlign: 'left', background: 'none', border: 'none', padding: '8px', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--rule-hairline)' }}
-                  >
-                    <div>
-                      <div style={{ fontSize: '13px', fontFamily: 'var(--font-serif)', fontWeight: 700, color: 'var(--ink-black)' }}>{item.label}</div>
-                      <div style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--ink-slate)' }}>{item.sub}</div>
-                    </div>
-                    <span className="badge badge-verified">{item.badge}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <button onClick={() => navigateTo('/', 'discussions')} className="btn-ghost" style={{ textAlign: 'left', padding: '10px', justifyContent: 'flex-start', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <SignalPulse size={15} /> <span>I. Front Page (Civic Pulse)</span>
+          <nav aria-label="Mobile sections" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+            <button
+              type="button"
+              onClick={() => navigateTo('/', 'discussions')}
+              className={`nav-drawer-link ${activeTab === 'discussions' ? 'is-active' : ''}`}
+            >
+              <span>Front Page</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-slate)' }}>I</span>
             </button>
 
-            <button onClick={() => setMobileElectionsOpen(!mobileElectionsOpen)} className="btn-ghost" style={{ textAlign: 'left', padding: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><AssemblyPillar size={15} /> II. Electoral Archives</span>
-              <span style={{ fontSize: '10px' }}>{mobileElectionsOpen ? '▲' : '▼'}</span>
+            <button
+              type="button"
+              onClick={() => setMobileElectionsOpen((prev) => !prev)}
+              className={`nav-drawer-link ${isElectionsActive ? 'is-active' : ''}`}
+              aria-expanded={mobileElectionsOpen}
+            >
+              <span>Elections</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', color: 'var(--ink-slate)' }}>
+                {mobileElectionsOpen ? '−' : '+'}
+              </span>
             </button>
             {mobileElectionsOpen && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', paddingLeft: '14px', borderLeft: '2px solid var(--ink-black)', marginLeft: '10px' }}>
-                {ELECTION_TIERS.map(t => (
-                  <button key={t.id} onClick={() => navigateTo(t.path, 'elections')} className="btn-ghost" style={{ textAlign: 'left', padding: '7px 10px', fontSize: '11.5px' }}>
-                    {t.numeral} {t.label}
+              <div style={{ display: 'flex', flexDirection: 'column', paddingLeft: '14px', borderBottom: '1px solid var(--rule-hairline)', paddingBottom: '8px' }}>
+                {ELECTION_TIERS.map((tier) => (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    onClick={() => navigateTo(tier.path, 'elections')}
+                    style={{
+                      minHeight: '42px',
+                      background: 'none',
+                      border: 'none',
+                      textAlign: 'left',
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: '11.5px',
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                      color: 'var(--ink-slate)',
+                      cursor: 'pointer',
+                      padding: '8px 4px'
+                    }}
+                  >
+                    {tier.label}
                   </button>
                 ))}
               </div>
             )}
 
-            <button onClick={() => navigateTo('/parliament', 'parliament')} className="btn-ghost" style={{ textAlign: 'left', padding: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <EditorialFeed size={15} /> <span>III. Parliament Bills &amp; MLCs</span>
+            <button
+              type="button"
+              onClick={() => navigateTo('/parliament', 'parliament')}
+              className={`nav-drawer-link ${activeTab === 'parliament' ? 'is-active' : ''}`}
+            >
+              <span>Parliament</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-slate)' }}>III</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => navigateTo('/polls', 'polls')}
+              className={`nav-drawer-link ${activeTab === 'polls' ? 'is-active' : ''}`}
+            >
+              <span>Polls &amp; Standings</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-slate)' }}>IV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateTo('/insights', 'insights')}
+              className={`nav-drawer-link ${activeTab === 'insights' ? 'is-active' : ''}`}
+            >
+              <span>Dispatches</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-slate)' }}>V</span>
+            </button>
+
             <button
               type="button"
               disabled
               aria-disabled="true"
-              className="btn-ghost"
-              style={{
-                textAlign: 'left',
-                padding: '10px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                opacity: 0.45,
-                cursor: 'not-allowed',
-                pointerEvents: 'none'
-              }}
+              className="nav-drawer-link"
             >
-              <AssemblyPillar size={15} /> <span>IV. Representatives (4,111+)</span>
+              <span>Representatives</span>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px' }}>Soon</span>
             </button>
-            <button onClick={() => navigateTo('/polls', 'polls')} className="btn-ghost" style={{ textAlign: 'left', padding: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <BallotBox size={15} /> <span>V. Polls &amp; Standings</span>
-            </button>
-            <button onClick={() => navigateTo('/insights', 'insights')} className="btn-ghost" style={{ textAlign: 'left', padding: '10px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <EditorialFeed size={15} /> <span>VI. Editorial Dispatches</span>
-            </button>
+          </nav>
 
-            <div style={{ borderTop: '1px solid var(--rule-hairline)', paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              {isAdmin && (
-                <button onClick={() => handleNavClick('admin')} className="btn-secondary" style={{ width: '100%' }}>
-                  DESK ADMIN PANEL
+          <div style={{ paddingTop: '20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => navigateTo('/admin', 'admin')}
+                className="btn-secondary"
+                style={{ width: '100%', minHeight: '44px' }}
+              >
+                Desk Admin
+              </button>
+            )}
+            {user ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => { setProfileModalOpen(true); setDrawerOpen(false); }}
+                  className="btn-secondary"
+                  style={{ width: '100%', minHeight: '44px' }}
+                >
+                  Edit Dossier
                 </button>
-              )}
-              {user ? (
-                <>
-                  <button onClick={() => { setProfileModalOpen(true); setMobileMenuOpen(false); }} className="btn-secondary" style={{ width: '100%' }}>
-                    Edit Citizen Dossier
-                  </button>
-                  <button onClick={logout} className="btn-danger" style={{ width: '100%' }}>
-                    Sign Out ({user.email?.split('@')[0]})
-                  </button>
-                </>
-              ) : (
-                <button onClick={() => { if (handleRegisterClick) handleRegisterClick(); setMobileMenuOpen(false); }} className="btn-primary" style={{ width: '100%' }}>
-                  REGISTER VOTER
+                <button
+                  type="button"
+                  onClick={() => { logout(); setDrawerOpen(false); }}
+                  className="btn-ghost"
+                  style={{ width: '100%', minHeight: '44px', border: '1px solid var(--rule-hairline) !important' }}
+                >
+                  Sign Out ({user.email?.split('@')[0]})
                 </button>
-              )}
-            </div>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => { setDrawerOpen(false); if (handleRegisterClick) handleRegisterClick(); }}
+                className="btn-primary"
+                style={{ width: '100%', minHeight: '44px' }}
+              >
+                Register Voter
+              </button>
+            )}
           </div>
-        )}
-      </header>
+        </div>
+      </dialog>
 
-      {/* Mobile Bottom Section Bar */}
-      <nav className="mobile-bottom-nav" aria-label="Mobile quick navigation">
+      {/* Mobile Bottom Navigation Bar */}
+      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
         {[
-          { id: 'discussions', label: 'Front', path: '/', icon: SignalPulse },
-          { id: 'elections', label: 'Atlas', path: '/elections/map', icon: AssemblyPillar },
-          { id: 'parliament', label: 'Bills', path: '/parliament', icon: EditorialFeed },
-          { id: 'directory', label: 'Leaders', path: '/directory', icon: AssemblyPillar, disabled: true },
-          { id: 'polls', label: 'Ballots', path: '/polls', icon: BallotBox }
+          { id: 'discussions', label: 'Front', path: '/', icon: PulseIcon, active: activeTab === 'discussions' },
+          { id: 'elections', label: 'Elections', path: '/elections/lok-sabha', icon: PillarIcon, active: isElectionsActive },
+          { id: 'parliament', label: 'Bills', path: '/parliament', icon: BillIcon, active: activeTab === 'parliament' },
+          { id: 'polls', label: 'Polls', path: '/polls', icon: BallotIcon, active: isPollsInsightsActive }
         ].map((item) => {
           const IconComp = item.icon;
-          const active = !item.disabled && (item.id === activeTab || (item.id === 'elections' && isElectionsActive) || (item.id === 'directory' && isLeadersActive));
           return (
             <button
-              key={`mob-bar-${item.id}`}
+              key={`mob-nav-${item.id}`}
               type="button"
-              disabled={!!item.disabled}
-              aria-disabled={item.disabled ? 'true' : undefined}
-              onClick={item.disabled ? undefined : () => navigateTo(item.path, item.id)}
-              style={{
-                background: active ? 'var(--ink-black)' : 'transparent',
-                border: 'none',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '2px',
-                cursor: item.disabled ? 'not-allowed' : 'pointer',
-                opacity: item.disabled ? 0.4 : 1,
-                pointerEvents: item.disabled ? 'none' : 'auto',
-                color: active ? '#FFFFFF' : 'var(--ink-slate)',
-                fontFamily: 'var(--font-mono)',
-                fontWeight: active ? 700 : 600,
-                fontSize: '9.5px',
-                letterSpacing: '0.05em',
-                textTransform: 'uppercase',
-                padding: '5px 10px'
-              }}
+              onClick={() => navigateTo(item.path, item.id)}
+              className={`mobile-bottom-nav-btn ${item.active ? 'is-active' : ''}`}
+              aria-current={item.active ? 'page' : undefined}
             >
-              <IconComp size={15} />
+              <IconComp size={18} />
               <span>{item.label}</span>
             </button>
           );
         })}
+        <button
+          type="button"
+          onClick={navigateToLive2027}
+          className="mobile-bottom-nav-btn mobile-bottom-live-btn"
+          aria-label="Live Election Update 2027"
+        >
+          <Live2027Icon size={36} />
+        </button>
       </nav>
 
       <AvatarSelectionModal isOpen={avatarModalOpen} onClose={() => setAvatarModalOpen(false)} />

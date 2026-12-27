@@ -1,27 +1,12 @@
 import { Helmet } from 'react-helmet-async';
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
+import ElectionCarousel2027 from '../components/ElectionCarousel2027';
 import PostComposer from '../components/PostComposer';
 import PostCard from '../components/PostCard';
 import OfficialElectionPoll from '../components/OfficialElectionPoll';
 import { CardSkeleton } from '../components/Skeleton';
 import EmptyState from '../components/EmptyState';
-
-const FEATURED_STATES = [
-  { name: 'Uttar Pradesh', slug: 'uttar-pradesh' },
-  { name: 'Maharashtra', slug: 'maharashtra' },
-  { name: 'Bihar', slug: 'bihar' },
-  { name: 'West Bengal', slug: 'west-bengal' },
-  { name: 'Tamil Nadu', slug: 'tamil-nadu' },
-  { name: 'Delhi', slug: 'delhi' }
-];
-
-const TIER_CARDS = [
-  { numeral: 'I.', label: 'India Electoral Atlas', sub: '543 LS Seats & Districts Map', path: '/elections/map' },
-  { numeral: 'II.', label: 'Parliament & Bills', sub: 'Dockets, Speeches & MLCs', path: '/parliament' },
-  { numeral: 'III.', label: 'State Assemblies', sub: '31 States & Union Territories', path: '/elections/state' },
-  { numeral: 'IV.', label: 'Municipal & Rural', sub: 'Civic Wards & Zilla Parishads', path: '/elections/municipal' }
-];
 
 const navigateClient = (path) => {
   window.history.pushState({}, '', path);
@@ -35,6 +20,7 @@ export default function Home({ openRegisterModal }) {
   const [spotlightPoll, setSpotlightPoll] = useState(null);
   const [recentInsights, setRecentInsights] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [composerOpen, setComposerOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -76,7 +62,8 @@ export default function Home({ openRegisterModal }) {
   }, []);
 
   const handlePostCreated = (newPost) => {
-    setPosts(prev => [newPost, ...(Array.isArray(prev) ? prev : [])]);
+    setPosts((prev) => [newPost, ...(Array.isArray(prev) ? prev : [])]);
+    setComposerOpen(false);
   };
 
   const handleSelectLeader = (leaderIdOrSlug) => {
@@ -89,7 +76,7 @@ export default function Home({ openRegisterModal }) {
 
   const getTrending = (arr) => {
     const counts = {};
-    arr.forEach(item => {
+    arr.forEach((item) => {
       if (item && item.trim()) {
         const val = item.trim().toUpperCase();
         counts[val] = (counts[val] || 0) + 1;
@@ -98,19 +85,19 @@ export default function Home({ openRegisterModal }) {
     return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
   };
 
-  const trendingIssues = getTrending(safePosts.map(p => p.questionCategory).filter(Boolean));
-  const trendingElections = getTrending(safePosts.map(p => p.topicTag).filter(Boolean));
+  const trendingIssues = getTrending(safePosts.map((p) => p.questionCategory).filter(Boolean));
+  const trendingElections = getTrending(safePosts.map((p) => p.topicTag).filter(Boolean));
 
   return (
-    <div className="container page-main-container" style={{ padding: '28px 28px 40px' }}>
+    <div className="container front-page">
       <Helmet>
-        <title>The Opinar Gazette | India Civic Pulse, Leader Scorecards &amp; Electoral Chronicle</title>
-        <meta name="description" content="Explore India's Civic Pulse: rate MPs and MLAs in 1 tap, vote on live sentiment polls, explore constituency returns (1952–2026), and discuss public issues on Opinar." />
-        <meta name="keywords" content="Opinar, Indian politics, Lok Sabha elections, civic intelligence, public voice, rate MP MLA India, live political discussions India, Indian election tracker" />
+        <title>The Opinar Gazette | India Civic Pulse, 2027 Assembly Watch &amp; Electoral Chronicle</title>
+        <meta name="description" content="Explore India's Civic Pulse: vote in the 2027 Assembly Elections Watch, inspect constituency returns (1952–2026), rate leaders, and join public debate on The Opinar Gazette." />
+        <meta name="keywords" content="Opinar, 2027 assembly elections, UP election 2027, Punjab election 2027, Indian politics, Lok Sabha elections, civic intelligence, public voice" />
         <link rel="canonical" href="https://www.opinar.in/" />
 
-        <meta property="og:title" content="The Opinar Gazette | India Civic Pulse & Political Intelligence Portal" />
-        <meta property="og:description" content="Rate elected representatives, vote in live sentiment polls, and track elections across Indian states on Opinar." />
+        <meta property="og:title" content="The Opinar Gazette | India Civic Pulse & Political Intelligence" />
+        <meta property="og:description" content="2027 Assembly Watch, live sentiment polls, and verified election archives across Indian states." />
         <meta property="og:url" content="https://www.opinar.in/" />
         <meta property="og:type" content="website" />
 
@@ -120,7 +107,7 @@ export default function Home({ openRegisterModal }) {
             "@graph": [
               {
                 "@type": "WebSite",
-                "name": "Opinar",
+                "name": "The Opinar Gazette",
                 "url": "https://www.opinar.in/",
                 "potentialAction": {
                   "@type": "SearchAction",
@@ -140,316 +127,247 @@ export default function Home({ openRegisterModal }) {
         </script>
       </Helmet>
 
-      {/* FRONT PAGE BROADSHEET LEAD HEADER */}
-      <section className="broadsheet-page-header">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '24px' }}>
-          <div style={{ flex: '1 1 500px' }}>
-            <div className="broadsheet-kicker">
-              SECTION I • FRONT PAGE EDITION • जनमत गज़ट
-            </div>
-            <h1 className="broadsheet-title">
-              Rate Elected Representatives, Inspect Electoral Archives &amp; Join Public Debate
-            </h1>
-            <p className="broadsheet-deck" style={{ marginBottom: '20px' }}>
-              An archival register of 4,111+ sitting and former MPs and MLAs, 64,000+ constituency returns since 1952, and bilingual citizen satisfaction scorecards across the Republic.
-            </p>
+      {/* 1. 2027 ASSEMBLY ELECTIONS WATCH CAROUSEL */}
+      <ElectionCarousel2027 />
 
-            {/* Regional Bureaus / State Register Strip */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', paddingTop: '14px', borderTop: '1px solid var(--rule-light)' }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', fontWeight: 700, color: 'var(--ink-black)', letterSpacing: '0.08em', marginRight: '6px' }}>
-                STATE BUREAUS:
-              </span>
-              {FEATURED_STATES.map((st) => (
-                <button
-                  key={st.slug}
-                  type="button"
-                  onClick={() => navigateClient(`/elections/state/${st.slug}`)}
-                  className="broadsheet-tab"
-                  style={{ padding: '4px 10px', fontSize: '10.5px' }}
-                >
-                  {st.name}
-                </button>
-              ))}
-              <button
-                type="button"
-                onClick={() => navigateClient('/directory')}
-                className="btn-primary"
-                style={{ height: '28px', padding: '0 12px', fontSize: '10.5px' }}
-              >
-                Rate a Representative →
-              </button>
-            </div>
-          </div>
-
-          {/* 4-Part Edition Index Box */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, minmax(155px, 1fr))',
-              border: '1px solid var(--ink-black)',
-              backgroundColor: 'var(--paper-tint)',
-              gap: '1px',
-              flex: '0 1 360px',
-              width: '100%'
-            }}
+      {/* 3. PUBLIC SENTIMENT & REPRESENTATIVE STANDINGS */}
+      <section className="front-section">
+        <div className="front-section-head">
+          <h2 className="front-section-title">Public Sentiment &amp; Standings</h2>
+          <button
+            type="button"
+            onClick={() => navigateClient('/polls')}
+            className="front-section-action"
           >
-            {TIER_CARDS.map((card) => (
-              <button
-                key={card.label}
-                type="button"
-                onClick={() => navigateClient(card.path)}
-                style={{
-                  textAlign: 'left',
-                  backgroundColor: 'var(--paper-sheet)',
-                  border: 'none',
-                  padding: '14px',
-                  color: 'var(--ink-black)',
-                  cursor: 'pointer',
-                  transition: 'background-color 140ms ease'
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--paper-tint)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'var(--paper-sheet)'; }}
-              >
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', fontWeight: 700, color: 'var(--ink-pewter)', letterSpacing: '0.1em', marginBottom: '4px' }}>
-                  INDEX {card.numeral}
-                </div>
-                <div style={{ fontFamily: 'var(--font-serif)', fontSize: '14.5px', fontWeight: 800, color: 'var(--ink-black)' }}>
-                  {card.label}
-                </div>
-                <div style={{ fontFamily: 'var(--font-editorial)', fontSize: '12px', color: 'var(--ink-slate)', marginTop: '3px' }}>
-                  {card.sub}
-                </div>
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ABOVE-THE-FOLD SPLIT: FEATURED BALLOT + APPROVAL STANDINGS LEDGER */}
-      <section className="two-column-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 400px', gap: '28px', marginBottom: '32px', alignItems: 'start' }}>
-        <div>
-          <div className="broadsheet-section-header">
-            <h2 className="broadsheet-section-title">Featured Public Sentiment Ballot</h2>
-            <button
-              type="button"
-              onClick={() => navigateClient('/polls')}
-              className="btn-ghost"
-              style={{ fontSize: '11px', padding: '3px 8px' }}
-            >
-              All Ballots &amp; Standings →
-            </button>
-          </div>
-          {spotlightPoll ? (
-            <OfficialElectionPoll election={spotlightPoll} openRegisterModal={openRegisterModal} />
-          ) : (
-            <div className="gazette-card" style={{ padding: '28px', textAlign: 'center' }}>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-pewter)', letterSpacing: '0.1em', marginBottom: '8px' }}>
-                § PUBLIC BALLOT BOX
-              </div>
-              <div style={{ fontFamily: 'var(--font-serif)', fontSize: '20px', fontWeight: 800, marginBottom: '8px' }}>
-                Citizen Sentiment Surveys Open
-              </div>
-              <p style={{ fontFamily: 'var(--font-editorial)', fontSize: '14.5px', color: 'var(--ink-graphite)', marginBottom: '16px' }}>
-                Record your anonymous ballot on national and state electoral moods or evaluate sitting representatives.
-              </p>
-              <button type="button" onClick={() => navigateClient('/polls')} className="btn-primary">
-                Open Public Ballots
-              </button>
-            </div>
-          )}
+            All Ballots →
+          </button>
         </div>
 
-        {/* Representative Approval Ledger */}
-        <div>
-          <div className="broadsheet-section-header">
-            <h2 className="broadsheet-section-title">Representative Standings</h2>
-            <button
-              type="button"
-              onClick={() => navigateClient('/polls?view=leaderboard')}
-              className="btn-ghost"
-              style={{ fontSize: '11px', padding: '3px 8px' }}
-            >
-              Full Ledger →
-            </button>
-          </div>
-
-          <div className="gazette-card" style={{ padding: '0' }}>
-            {safeFeaturedLeaders.length === 0 ? (
-              <div style={{ padding: '20px', fontFamily: 'var(--font-editorial)', fontStyle: 'italic', color: 'var(--ink-pewter)', fontSize: '14px' }}>
-                Compiling representative approval returns...
-              </div>
+        <div className="front-pulse-grid">
+          <div className="front-poll-surface">
+            {spotlightPoll ? (
+              <OfficialElectionPoll election={spotlightPoll} openRegisterModal={openRegisterModal} />
             ) : (
-              safeFeaturedLeaders.map((leader, idx) => {
-                const ratings = leader.pulse?.totalRatings || 0;
-                const pct = leader.pulse?.approvalPct || 0;
-                return (
-                  <div
-                    key={leader.id}
-                    onClick={() => handleSelectLeader(leader.id)}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '12px',
-                      padding: '13px 16px',
-                      borderBottom: idx !== safeFeaturedLeaders.length - 1 ? '1px solid var(--rule-light)' : 'none',
-                      cursor: 'pointer',
-                      transition: 'background-color 140ms ease'
-                    }}
-                    onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--paper-tint)'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent'; }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', minWidth: 0 }}>
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', fontWeight: 700, color: 'var(--ink-pewter)', minWidth: '20px' }}>
-                        {String(idx + 1).padStart(2, '0')}.
-                      </span>
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontFamily: 'var(--font-serif)', fontWeight: 800, fontSize: '15px', color: 'var(--ink-black)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {leader.name}
-                        </div>
-                        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-slate)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          <strong style={{ color: 'var(--ink-black)' }}>{leader.party}</strong> • {leader.constituency}, {leader.state}
-                        </div>
-                      </div>
-                    </div>
-                    <span
-                      className={ratings > 0 ? 'badge badge-official' : 'badge badge-verified'}
-                      style={{ flexShrink: 0 }}
-                    >
-                      {ratings > 0 ? `${pct}% (${ratings})` : 'RATE →'}
-                    </span>
-                  </div>
-                );
-              })
+              <div style={{ padding: '20px 0', textAlign: 'center' }}>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-slate)', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: '8px' }}>
+                  Public Ballot Box
+                </div>
+                <div style={{ fontFamily: 'var(--font-serif)', fontSize: '22px', fontWeight: 700, marginBottom: '8px' }}>
+                  Citizen Sentiment Surveys Open
+                </div>
+                <p style={{ fontFamily: 'var(--font-sans)', fontSize: '14.5px', color: 'var(--ink-slate)', maxWidth: '420px', margin: '0 auto 20px' }}>
+                  Cast your anonymous ballot on national and state electoral moods or evaluate sitting representatives.
+                </p>
+                <button type="button" onClick={() => navigateClient('/polls')} className="btn-primary" style={{ minHeight: '42px' }}>
+                  Open Public Ballots
+                </button>
+              </div>
             )}
           </div>
+
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: '12px' }}>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: 'var(--ink-black)' }}>
+                Representative Standings
+              </span>
+              <button
+                type="button"
+                onClick={() => navigateClient('/polls?view=leaderboard')}
+                className="front-section-action"
+                style={{ padding: 0, minHeight: 'auto', fontSize: '10.5px' }}
+              >
+                Full Ledger →
+              </button>
+            </div>
+
+            <div className="front-standings-list">
+              {safeFeaturedLeaders.length === 0 ? (
+                <div style={{ padding: '24px 20px', fontFamily: 'var(--font-sans)', fontSize: '14px', color: 'var(--ink-slate)' }}>
+                  Compiling representative approval returns…
+                </div>
+              ) : (
+                safeFeaturedLeaders.map((leader, idx) => {
+                  const ratings = leader.pulse?.totalRatings || 0;
+                  const pct = leader.pulse?.approvalPct || 0;
+                  return (
+                    <button
+                      key={leader.id}
+                      type="button"
+                      onClick={() => handleSelectLeader(leader.id)}
+                      className="front-standing-row"
+                    >
+                      <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px', minWidth: 0 }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', fontWeight: 700, color: 'var(--ink-slate)', minWidth: '22px' }}>
+                          {String(idx + 1).padStart(2, '0')}
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontFamily: 'var(--font-serif)', fontWeight: 700, fontSize: '16px', color: 'var(--ink-black)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {leader.name}
+                          </div>
+                          <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', color: 'var(--ink-slate)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: '2px' }}>
+                            {leader.party} · {leader.constituency}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        style={{
+                          fontFamily: 'var(--font-mono)',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          color: ratings > 0 ? 'var(--ink-black)' : 'var(--accent-crimson)',
+                          whiteSpace: 'nowrap',
+                          flexShrink: 0
+                        }}
+                      >
+                        {ratings > 0 ? `${pct}%` : 'Rate →'}
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* EDITORIAL DISPATCHES STRIP */}
+      {/* 4. LATEST EDITORIAL DISPATCHES */}
       {recentInsights.length > 0 && (
-        <section style={{ marginBottom: '34px' }}>
-          <div className="broadsheet-section-header">
-            <h2 className="broadsheet-section-title">Latest Editorial Dispatches &amp; Briefs</h2>
+        <section className="front-section">
+          <div className="front-section-head">
+            <h2 className="front-section-title">Latest Editorial Dispatches</h2>
             <button
               type="button"
               onClick={() => navigateClient('/insights')}
-              className="btn-ghost"
-              style={{ fontSize: '11px', padding: '3px 8px' }}
+              className="front-section-action"
             >
               Read Full Edition →
             </button>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '18px' }}>
+
+          <div className="front-dispatches-grid hide-scroll">
             {recentInsights.map((ins, idx) => (
               <article
                 key={ins.id || ins.slug || idx}
+                role="link"
+                tabIndex={0}
                 onClick={() => navigateClient(ins.slug ? `/insights/${ins.slug}` : '/insights')}
-                className="gazette-card"
-                style={{ padding: '20px', cursor: 'pointer', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '12px', borderTop: '2px solid var(--ink-black)' }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    navigateClient(ins.slug ? `/insights/${ins.slug}` : '/insights');
+                  }
+                }}
+                className="front-dispatch-card"
               >
                 <div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', fontWeight: 700, color: 'var(--ink-pewter)', letterSpacing: '0.08em', marginBottom: '8px' }}>
-                    NO. 0{idx + 1} • {(ins.category || 'POLITICAL BRIEF').toUpperCase()} • {(ins.timeAgo || 'RECENT').toUpperCase()}
+                  <div className="front-dispatch-kicker">
+                    0{idx + 1} · {(ins.category || 'Brief').toUpperCase()} · {(ins.timeAgo || 'Recent').toUpperCase()}
                   </div>
-                  <h3 style={{ fontFamily: 'var(--font-serif)', fontSize: '18px', fontWeight: 800, margin: '0 0 8px 0', color: 'var(--ink-black)', lineHeight: 1.3 }}>
-                    {ins.title}
-                  </h3>
-                  <p style={{ fontFamily: 'var(--font-editorial)', fontSize: '14px', color: 'var(--ink-graphite)', margin: 0, lineHeight: 1.55 }}>
-                    {ins.subtitle || (Array.isArray(ins.paragraphs) ? ins.paragraphs[0]?.slice(0, 125) + '…' : '')}
+                  <h3 className="front-dispatch-title">{ins.title}</h3>
+                  <p className="front-dispatch-excerpt">
+                    {ins.subtitle || (Array.isArray(ins.paragraphs) ? `${ins.paragraphs[0]?.slice(0, 125)}…` : '')}
                   </p>
                 </div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', fontWeight: 700, color: 'var(--ink-black)', letterSpacing: '0.06em', textTransform: 'uppercase', paddingTop: '8px', borderTop: '1px solid var(--rule-light)' }}>
-                  Read Dispatch →
-                </div>
+                <div className="front-dispatch-cta">Read Dispatch →</div>
               </article>
             ))}
           </div>
         </section>
       )}
 
-      {/* LETTERS TO THE GAZETTE & PUBLIC INQUIRIES */}
-      <div className="two-column-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: '32px' }}>
-        <div>
-          <div className="broadsheet-section-header">
-            <div>
-              <h2 className="broadsheet-section-title">Letters to the Gazette &amp; Public Inquiries</h2>
-              <p style={{ margin: '2px 0 0 0', fontFamily: 'var(--font-editorial)', fontStyle: 'italic', fontSize: '14px', color: 'var(--ink-slate)' }}>
-                Submit constituency grievances, open questions to elected officials, or grounded civic commentary.
-              </p>
-            </div>
+      {/* 5. LETTERS TO THE GAZETTE */}
+      <section className="front-section">
+        <div className="front-section-head">
+          <div>
+            <h2 className="front-section-title">Letters to the Gazette</h2>
           </div>
-
-          <PostComposer onPostCreated={handlePostCreated} openRegisterModal={openRegisterModal} />
-
-          {loading ? (
-            <div>
-              <CardSkeleton />
-              <CardSkeleton />
-            </div>
-          ) : safePosts.length === 0 ? (
-            <EmptyState
-              icon="§"
-              title="No Public Letters Filed Yet"
-              description="Be the first verified citizen to file an editorial letter or open inquiry to an elected representative."
-              actionLabel="File First Letter"
-              onAction={openRegisterModal}
-            />
-          ) : (
-            safePosts.map(post => (
-              <PostCard
-                key={post.id}
-                post={post}
-                onDelete={(id) => setPosts(prev => (Array.isArray(prev) ? prev : []).filter(p => p.id !== id))}
-              />
-            ))
-          )}
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-slate)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
+            {safePosts.length} Filed
+          </span>
         </div>
 
-        {/* Sidebar Column: Index of Subjects & Civic Issues */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+        <div className="front-letters-grid">
           <div>
-            <div className="broadsheet-section-header">
-              <h2 className="broadsheet-section-title">Subjects in Dispatch</h2>
-            </div>
-            <div className="gazette-card" style={{ padding: '18px 20px' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-                {trendingElections.length > 0 ? trendingElections.map(([election, count], idx) => (
-                  <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: '10px', borderBottom: idx !== trendingElections.length - 1 ? '1px solid var(--rule-light)' : 'none' }}>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '12px', fontWeight: 700, color: 'var(--ink-black)', wordBreak: 'break-word' }}>
-                      {election.startsWith('#') ? election : `#${election}`}
-                    </span>
-                    <span className="badge badge-verified">
-                      {count} LETTERS
-                    </span>
-                  </div>
-                )) : (
-                  <div style={{ fontFamily: 'var(--font-editorial)', fontStyle: 'italic', fontSize: '14px', color: 'var(--ink-pewter)' }}>
-                    No subjects indexed in current edition.
-                  </div>
-                )}
+            {/* Collapsible Composer */}
+            <button
+              type="button"
+              onClick={() => setComposerOpen((prev) => !prev)}
+              aria-expanded={composerOpen}
+              className="front-composer-toggle"
+            >
+              <span>{composerOpen ? 'Close Correspondence Desk' : 'Write a Letter to the Gazette'}</span>
+              <span>{composerOpen ? '−' : '+'}</span>
+            </button>
+
+            {composerOpen && (
+              <div style={{ marginBottom: '24px' }}>
+                <PostComposer onPostCreated={handlePostCreated} openRegisterModal={openRegisterModal} />
               </div>
-            </div>
+            )}
+
+            {loading ? (
+              <div>
+                <CardSkeleton />
+                <CardSkeleton />
+              </div>
+            ) : safePosts.length === 0 ? (
+              <EmptyState
+                icon="§"
+                title="No Public Letters Filed Yet"
+                description="Be the first citizen to submit a constituency inquiry or public letter."
+                actionLabel="Write First Letter"
+                onAction={() => setComposerOpen(true)}
+              />
+            ) : (
+              <div className="front-letters-feed">
+                {safePosts.map((post) => (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    onDelete={(id) => setPosts((prev) => (Array.isArray(prev) ? prev : []).filter((p) => p.id !== id))}
+                  />
+                ))}
+              </div>
+            )}
           </div>
 
-          {trendingIssues.length > 0 && (
-            <div>
-              <div className="broadsheet-section-header">
-                <h2 className="broadsheet-section-title">Civic Issues Register</h2>
-              </div>
-              <div className="gazette-card" style={{ padding: '18px 20px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          {/* Clean Hairline Sidebar */}
+          <aside aria-label="Subjects and civic issues">
+            <div className="front-sidebar-block">
+              <div className="front-sidebar-heading">Subjects in Dispatch</div>
+              {trendingElections.length > 0 ? (
+                trendingElections.map(([election, count], idx) => (
+                  <div key={idx} className="front-sidebar-row">
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', fontWeight: 600, color: 'var(--ink-black)', wordBreak: 'break-word' }}>
+                      {election.startsWith('#') ? election : `#${election}`}
+                    </span>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', color: 'var(--ink-slate)', flexShrink: 0 }}>
+                      {count}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <div style={{ fontFamily: 'var(--font-sans)', fontSize: '13.5px', color: 'var(--ink-slate)', padding: '6px 0' }}>
+                  No subjects indexed yet.
+                </div>
+              )}
+            </div>
+
+            {trendingIssues.length > 0 && (
+              <div className="front-sidebar-block" style={{ borderBottom: 'none' }}>
+                <div className="front-sidebar-heading">Civic Issues</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', paddingTop: '4px' }}>
                   {trendingIssues.map(([issue, count]) => (
-                    <span key={issue} className="badge badge-featured">
-                      {issue} ({count})
+                    <span key={issue} className="front-tag-pill">
+                      {issue} · {count}
                     </span>
                   ))}
                 </div>
               </div>
-            </div>
-          )}
+            )}
+          </aside>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

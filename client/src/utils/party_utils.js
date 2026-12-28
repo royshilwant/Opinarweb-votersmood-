@@ -1,5 +1,60 @@
 import partySymbolsMap from '../data/party_symbols_map.json';
 
+const SYMBOLS_CACHE_KEY = 'opinar_party_symbols_bundle_v1';
+let remoteSymbolsMap = null;
+let remoteSymbolsInFlight = null;
+
+// Hydrate from localStorage synchronously so cached browsers render DB data URIs immediately
+if (typeof window !== 'undefined') {
+  try {
+    const saved = localStorage.getItem(SYMBOLS_CACHE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed?.symbols && typeof parsed.symbols === 'object') {
+        remoteSymbolsMap = parsed.symbols;
+      }
+    }
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+export function loadPartySymbolsFromDb() {
+  if (remoteSymbolsMap) return Promise.resolve(remoteSymbolsMap);
+  if (remoteSymbolsInFlight) return remoteSymbolsInFlight;
+
+  remoteSymbolsInFlight = fetch('/api/party-symbols')
+    .then((res) => (res.ok ? res.json() : null))
+    .then((payload) => {
+      if (payload?.symbols && typeof payload.symbols === 'object' && Object.keys(payload.symbols).length > 0) {
+        remoteSymbolsMap = payload.symbols;
+        try {
+          localStorage.setItem(SYMBOLS_CACHE_KEY, JSON.stringify({
+            version: payload.version || 'v1',
+            symbols: payload.symbols
+          }));
+        } catch {
+          // ignore quota errors on strict browsers; keep in-memory cache
+        }
+      }
+      return remoteSymbolsMap;
+    })
+    .catch(() => null)
+    .finally(() => {
+      remoteSymbolsInFlight = null;
+    });
+
+  return remoteSymbolsInFlight;
+}
+
+const resolveSymbolUrl = (localUrl) => {
+  if (!localUrl) return null;
+  if (remoteSymbolsMap && remoteSymbolsMap[localUrl]) {
+    return remoteSymbolsMap[localUrl];
+  }
+  return localUrl;
+};
+
 /* Distinguished Broadsheet Monochrome Ink & Greyscale Ramp */
 export const PARTY_COLORS = {
   INC: '#3A3A38',
@@ -98,16 +153,16 @@ export const getPartyFlag = (party) => {
   if (!party) return null;
   const upper = String(party).trim().toUpperCase();
   if (partySymbolsMap?.[upper]?.symbolUrl) {
-    return partySymbolsMap[upper].symbolUrl;
+    return resolveSymbolUrl(partySymbolsMap[upper].symbolUrl);
   }
   const alias = ALIAS_MAP[upper];
   if (alias && partySymbolsMap?.[alias]?.symbolUrl) {
-    return partySymbolsMap[alias].symbolUrl;
+    return resolveSymbolUrl(partySymbolsMap[alias].symbolUrl);
   }
   const compact = upper.replace(/\s+/g, '');
   for (const [k, v] of Object.entries(partySymbolsMap || {})) {
     if (v?.symbolUrl && k.replace(/\s+/g, '') === compact) {
-      return v.symbolUrl;
+      return resolveSymbolUrl(v.symbolUrl);
     }
   }
   return null;

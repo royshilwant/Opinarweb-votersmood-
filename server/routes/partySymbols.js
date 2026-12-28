@@ -1,5 +1,6 @@
 import express from 'express';
-import { getDb } from '../config/firebase-admin.js';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '../config/firebase.js';
 import { recordDbRead, recordCacheHit } from '../utils/dbStats.js';
 
 const router = express.Router();
@@ -16,19 +17,19 @@ async function loadPartySymbolsBundle() {
   if (cachedInFlight) return cachedInFlight;
 
   cachedInFlight = (async () => {
-    const db = await getDb();
     if (!db) {
       throw new Error('Database not initialized');
     }
 
-    const snap = await db.collection(COLLECTION).get();
-    recordDbRead(COLLECTION, snap.docs.length || 1, 'loadPartySymbolsBundle');
+    const snap = await getDocs(collection(db, COLLECTION));
+    const docs = Array.isArray(snap?.docs) ? snap.docs : [];
+    recordDbRead(COLLECTION, docs.length || 1, 'loadPartySymbolsBundle');
 
     const merged = {};
     let version = 'v1';
     let batchCount = 0;
 
-    snap.docs.forEach((docSnap) => {
+    docs.forEach((docSnap) => {
       if (docSnap.id === '_manifest') {
         version = docSnap.data()?.version || version;
         batchCount = docSnap.data()?.batchCount || batchCount;

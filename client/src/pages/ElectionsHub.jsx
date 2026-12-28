@@ -1,8 +1,6 @@
 import { Helmet } from 'react-helmet-async';
 import React, { useState, useEffect, useMemo } from 'react';
 import { api } from '../api/client';
-import { db } from '../firebase';
-import { collection, getDocs } from 'firebase/firestore';
 import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
 import List from 'lucide-react/dist/esm/icons/list';
 import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
@@ -158,96 +156,8 @@ export default function ElectionsHub({
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        let data = readMetaCache('opinar_cache_elections_metadata');
-        if (!data) {
-          const q = collection(db, 'elections_metadata');
-          const querySnapshot = await getDocs(q);
-          data = [];
-          querySnapshot.forEach(doc => {
-            data.push(doc.data());
-          });
-          writeMetaCache('opinar_cache_elections_metadata', data);
-        }
-
-        const LOK_SABHA_YEARS = [1952, 1957, 1962, 1967, 1971, 1977, 1980, 1984, 1989, 1991, 1996, 1998, 1999, 2004, 2009, 2014, 2019, 2024];
-        const mapByYear = {};
-        data.forEach(d => {
-          const total = d.total_seats || d.totalSeats || 0;
-          if (total >= 400 && LOK_SABHA_YEARS.includes(d.year)) {
-            const existingTotal = mapByYear[d.year] ? (mapByYear[d.year].total_seats || mapByYear[d.year].totalSeats || 0) : 0;
-            if (!mapByYear[d.year] || existingTotal < total) {
-              mapByYear[d.year] = d;
-            }
-          }
-        });
-
-        const majorElections = Object.values(mapByYear).sort((a, b) => a.year - b.year);
-        if (majorElections.length > 0) {
-          const mergedByYear = {};
-          formattedLocalLS.forEach(d => { mergedByYear[d.year] = d; });
-          majorElections.forEach(d => {
-            const existing = mergedByYear[d.year];
-            const pw = d.party_wins || d.partyWins || {};
-            // Keep complete local metadata whenever Firestore is missing seats (e.g. 1952: 401 vs 489, 2024: 543)
-            const remoteTotal = d.total_seats || d.totalSeats || 0;
-            if (existing && (existing.total_seats || 0) > remoteTotal) {
-              return;
-            }
-            if (existing && d.year >= 2024 && (existing.total_seats || 0) >= remoteTotal) {
-              return;
-            }
-            const incSeats = (pw['INC'] || 0) + (pw['INC(I)'] || 0) + (pw['INC(R)'] || 0);
-            const bjpSeats = (pw['BJP'] || 0) + (pw['BJS'] || 0);
-            const total = d.total_seats || d.totalSeats || 543;
-            const othersSeats = total - incSeats - bjpSeats;
-            mergedByYear[d.year] = {
-              ...d,
-              total_seats: total,
-              party_wins: pw,
-              INC: incSeats,
-              BJP: bjpSeats,
-              Others: othersSeats > 0 ? othersSeats : 0
-            };
-          });
-          setHistoricalData(Object.values(mergedByYear).sort((a, b) => a.year - b.year));
-        }
-      } catch {
-        // Use local metadata
-      }
-    }
-    fetchData();
-  }, []);
-
-  useEffect(() => {
-    if (electionType === 'ASSEMBLY' && stateElectionData.length <= localStateMetadata.length) {
-      async function fetchStateData() {
-        try {
-          let data = readMetaCache('opinar_cache_state_elections_metadata');
-          if (!data) {
-            const q = collection(db, 'state_elections_metadata');
-            const querySnapshot = await getDocs(q);
-            data = [];
-            querySnapshot.forEach(doc => { data.push(doc.data()); });
-            writeMetaCache('opinar_cache_state_elections_metadata', data);
-          }
-          if (data.length > 0) {
-            const merged = [...localStateMetadata];
-            data.forEach(rem => {
-              const remSlug = stateToSlug(rem.stateSlug || rem.state || rem.State);
-              const remYear = rem.year || rem.Year;
-              const exists = merged.some(m => stateToSlug(m.stateSlug || m.state) === remSlug && Number(m.year) === Number(remYear));
-              if (!exists) merged.push(rem);
-            });
-            setStateElectionData(merged);
-          }
-        } catch {}
-      }
-      fetchStateData();
-    }
-  }, [electionType, stateElectionData.length]);
+  // Lok Sabha (18 cycles) & State Assembly (401 cycles) metadata are served directly
+  // from bundled local JSON to avoid ~419 Firestore reads on every uncached visit.
 
   const availableYearsAS = useMemo(() => {
     const set = new Set();

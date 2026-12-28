@@ -42,7 +42,7 @@ export default function KalyanDombivliMunicipal({ onNavigate }) {
   const [kdmc, setKdmc] = useState(fallbackRecord);
   const [wardSearch, setWardSearch] = useState('');
   const [partyFilter, setPartyFilter] = useState('ALL');
-  const [viewMode, setViewMode] = useState('panels'); // 'panels' | 'table'
+  const [viewMode] = useState('table');
 
   useEffect(() => {
     let active = true;
@@ -407,20 +407,9 @@ export default function KalyanDombivliMunicipal({ onNavigate }) {
           </div>
 
           <div style={{ display: 'flex', gap: '6px' }}>
-            <button
-              type="button"
-              onClick={() => setViewMode('panels')}
-              className={`broadsheet-tab ${viewMode === 'panels' ? 'active' : ''}`}
-            >
-              <LayoutGrid size={13} /> PANELS
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={`broadsheet-tab ${viewMode === 'table' ? 'active' : ''}`}
-            >
+            <span className="broadsheet-tab active" style={{ cursor: 'default' }}>
               <List size={13} /> TABLE
-            </button>
+            </span>
           </div>
         </div>
 

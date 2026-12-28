@@ -1,8 +1,6 @@
 import { Helmet } from 'react-helmet-async';
 import React, { useState, useEffect, useMemo } from 'react';
 import { api } from '../api/client';
-import { db } from '../firebase';
-import { collection, query, where, getDocs } from 'firebase/firestore';
 import Search from 'lucide-react/dist/esm/icons/search';
 import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
 import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
@@ -32,7 +30,7 @@ export default function ElectionYearDetail({ year, isLS = true, state = null, on
   const [districtSearch, setDistrictSearch] = useState('');
   const [selectedParty, setSelectedParty] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState('grid');
+  const [viewMode] = useState('table');
 
   const scrollRef = React.useRef(null);
 
@@ -59,36 +57,10 @@ export default function ElectionYearDetail({ year, isLS = true, state = null, on
             }));
           }
         } catch (apiErr) {
-          console.warn('Archive lookup fallback to Firestore:', apiErr.message);
+          console.warn('Archive lookup unavailable:', apiErr.message);
         }
 
-        if (data.length === 0) {
-          const q = query(collection(db, 'elections_constituencies'), where('year', '==', parseInt(year, 10)));
-          const snapshot = await getDocs(q);
-          data = snapshot.docs.map(doc => {
-            const d = doc.data();
-            const winnerName = d.winner || d.candidates?.[0]?.name || 'Unknown';
-            const winnerParty = d.party || d.candidates?.[0]?.party || 'IND';
-            return {
-              ...d,
-              id: doc.id,
-              constituency: d.constituency || doc.id.split('_').slice(-1)[0].replace(/-/g, ' ').toUpperCase(),
-              state: (d.state || '').replace(/_/g, ' ').trim(),
-              winner: winnerName,
-              party: winnerParty,
-              candidates: d.candidates && d.candidates.length > 0 ? d.candidates : [
-                { name: winnerName, party: winnerParty, position: 1, votes: d.votes || 0 }
-              ]
-            };
-          });
-
-          if (isLS) {
-            data = data.filter(c => c.id.startsWith('LS_') || c.electionType !== 'ASSEMBLY');
-          } else if (state) {
-            const cleanTarget = state.replace(/_/g, ' ').trim().toLowerCase();
-            data = data.filter(c => !c.id.startsWith('LS_') && c.state.replace(/_/g, ' ').trim().toLowerCase() === cleanTarget);
-          }
-        }
+        // Full-year Firestore scan disabled to prevent ~543-read spikes on cache/API misses.
 
         data.sort((a, b) => (a.constituency || '').localeCompare(b.constituency || ''));
         setConstituencies(data);
@@ -231,22 +203,9 @@ export default function ElectionYearDetail({ year, isLS = true, state = null, on
           </div>
 
           <div style={{ display: 'flex', gap: '6px' }}>
-            <button
-              type="button"
-              onClick={() => setViewMode('grid')}
-              className={`broadsheet-tab ${viewMode === 'grid' ? 'active' : ''}`}
-              title="Dossier Grid"
-            >
-              <LayoutGrid size={14} /> GRID
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={`broadsheet-tab ${viewMode === 'table' ? 'active' : ''}`}
-              title="Ledger Table"
-            >
+            <span className="broadsheet-tab active" style={{ cursor: 'default' }}>
               <List size={14} /> LEDGER
-            </button>
+            </span>
           </div>
         </div>
       </header>

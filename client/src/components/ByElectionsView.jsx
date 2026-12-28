@@ -1,13 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { api } from '../api/client';
-import { db } from '../firebase';
-import { collection, getDocs } from 'firebase/firestore';
 import { getVibrantPartyColor } from '../utils/party_utils';
 import PartyBadge from './PartyBadge';
 import { BY_ELECTIONS_DATA } from '../data/by_elections_data';
 import Search from 'lucide-react/dist/esm/icons/search';
 import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
+
+const LIVE_CACHE_KEY = 'opinar_cache_live_elections';
+const LIVE_CACHE_TTL_MS = 30 * 60 * 1000;
+let liveMemoryCache = null;
+let liveMemoryAt = 0;
 
 export default function ByElectionsView({ defaultLevel = 'ALL', onSelectByElection }) {
   const [bypolls, setBypolls] = useState(BY_ELECTIONS_DATA);
@@ -24,16 +27,34 @@ export default function ByElectionsView({ defaultLevel = 'ALL', onSelectByElecti
     async function fetchDynamic() {
       try {
         let liveDocs = [];
-        try {
-          const apiData = await api.getLiveElections();
-          if (Array.isArray(apiData) && apiData.length > 0) liveDocs = apiData;
-        } catch {}
+        if (liveMemoryCache && (Date.now() - liveMemoryAt) < LIVE_CACHE_TTL_MS) {
+          liveDocs = liveMemoryCache;
+        } else {
+          try {
+            const raw = sessionStorage.getItem(LIVE_CACHE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed?.data) && (Date.now() - (parsed.ts || 0)) < LIVE_CACHE_TTL_MS) {
+                liveDocs = parsed.data;
+                liveMemoryCache = parsed.data;
+                liveMemoryAt = parsed.ts;
+              }
+            }
+          } catch {}
+        }
 
         if (liveDocs.length === 0) {
-          const snap = await getDocs(collection(db, 'live_elections'));
-          snap.forEach(docSnap => {
-            liveDocs.push({ id: docSnap.id, ...docSnap.data() });
-          });
+          try {
+            const apiData = await api.getLiveElections();
+            if (Array.isArray(apiData) && apiData.length > 0) {
+              liveDocs = apiData;
+              liveMemoryCache = apiData;
+              liveMemoryAt = Date.now();
+              try {
+                sessionStorage.setItem(LIVE_CACHE_KEY, JSON.stringify({ ts: liveMemoryAt, data: apiData }));
+              } catch {}
+            }
+          } catch {}
         }
 
         if (isMounted && liveDocs.length > 0) {

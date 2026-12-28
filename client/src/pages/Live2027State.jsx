@@ -40,7 +40,7 @@ export default function Live2027State({ stateSlug, onBack, onSelectConstituency 
   const [districtSearch, setDistrictSearch] = useState('');
   const [filterMode, setFilterMode] = useState('ALL'); // ALL | DECLARED | TBD
   const [searchQuery, setSearchQuery] = useState('');
-  const [viewMode, setViewMode] = useState('table');
+  const [viewMode] = useState('table');
   const [stateVotes, setStateVotes] = useState(() => {
     try {
       const saved = localStorage.getItem('opinar_2027_state_votes');
@@ -361,23 +361,6 @@ export default function Live2027State({ stateSlug, onBack, onSelectConstituency 
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px', maxWidth: '100%' }}>
-                <div style={{ display: 'flex', gap: '6px' }}>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('table')}
-                    className={`broadsheet-tab ${viewMode === 'table' ? 'active' : ''}`}
-                  >
-                    <List size={14} /> LEDGER
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode('grid')}
-                    className={`broadsheet-tab ${viewMode === 'grid' ? 'active' : ''}`}
-                  >
-                    <LayoutGrid size={14} /> GRID
-                  </button>
-                </div>
-
                 <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
                   <Search size={14} color="#575753" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }} />
                   <input

@@ -20,6 +20,15 @@ apiClient.interceptors.request.use((config) => {
   return Promise.reject(error);
 });
 
+// Reject HTML responses (e.g. SPA fallback returning index.html on /api/*) so pages fall back cleanly instead of crashing
+apiClient.interceptors.response.use((response) => {
+  const ct = String(response?.headers?.['content-type'] || '').toLowerCase();
+  if (ct.includes('text/html') || (typeof response?.data === 'string' && /^\s*<!doctype|^\s*<html/i.test(response.data))) {
+    return Promise.reject(new Error(`Expected JSON from ${response?.config?.url || '/api'} but received HTML`));
+  }
+  return response;
+});
+
 export const api = {
   // Auth API Endpoints (Communicates directly with Firebase DB on Server)
   login: (data) => apiClient.post('/auth/login', data).then(r => r.data),

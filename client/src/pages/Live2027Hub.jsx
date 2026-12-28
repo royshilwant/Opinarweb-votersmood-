@@ -6,18 +6,40 @@ import { getVibrantPartyColor } from '../utils/party_utils';
 import ElectionCarousel2027 from '../components/ElectionCarousel2027';
 import PartyBadge from '../components/PartyBadge';
 
+const FALLBACK_2027_STATES = [
+  { slug: 'goa', id: 'goa', state: 'Goa', expectedWindow: 'Feb 2027', approxDate: '2027-02-14', termEnds: '14 Mar 2027', assemblySeats: 40, incumbentParty: 'BJP', declaredSeats: 0 },
+  { slug: 'uttarakhand', id: 'uttarakhand', state: 'Uttarakhand', expectedWindow: 'Feb 2027', approxDate: '2027-02-14', termEnds: '28 Mar 2027', assemblySeats: 70, incumbentParty: 'BJP', declaredSeats: 0 },
+  { slug: 'punjab', id: 'punjab', state: 'Punjab', expectedWindow: 'Feb 2027', approxDate: '2027-02-20', termEnds: '16 Mar 2027', assemblySeats: 117, incumbentParty: 'AAP', declaredSeats: 0 },
+  { slug: 'manipur', id: 'manipur', state: 'Manipur', expectedWindow: 'Mar 2027', approxDate: '2027-03-01', termEnds: '13 Mar 2027', assemblySeats: 60, incumbentParty: 'BJP', declaredSeats: 0 },
+  { slug: 'uttar-pradesh', id: 'up', state: 'Uttar Pradesh', expectedWindow: 'Mar 2027', approxDate: '2027-03-01', termEnds: '22 May 2027', assemblySeats: 403, incumbentParty: 'BJP', declaredSeats: 0 }
+];
+
+function computeDaysUntil(isoDate) {
+  const target = Date.parse(isoDate);
+  if (Number.isNaN(target)) return null;
+  const diff = Math.ceil((target - Date.now()) / (1000 * 60 * 60 * 24));
+  return diff > 0 ? diff : 0;
+}
+
+const DEFAULT_STATES_WITH_DAYS = FALLBACK_2027_STATES.map((s) => ({
+  ...s,
+  daysUntil: computeDaysUntil(s.approxDate)
+}));
+
 export default function Live2027Hub({ onSelectState }) {
-  const [states, setStates] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [states, setStates] = useState(DEFAULT_STATES_WITH_DAYS);
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
     api.getLive2027States()
       .then((res) => {
-        if (active) setStates(Array.isArray(res?.states) ? res.states : []);
+        if (active && Array.isArray(res?.states) && res.states.length > 0) {
+          setStates(res.states);
+        }
       })
       .catch(() => {
-        if (active) setStates([]);
+        // Keep built-in 5-state fallback so the table is never empty
       })
       .finally(() => {
         if (active) setLoading(false);

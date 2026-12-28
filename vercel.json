@@ -4,7 +4,7 @@
   "outputDirectory": "client/dist",
   "functions": {
     "api/index.js": {
-      "includeFiles": "server/data/constituencies_archive/**"
+      "includeFiles": "{server/data/constituencies_archive/**,server/data/geography.json,server/data/leaders_cache.json,server/data/live_elections_cache.json,server/crawler/output/**}"
     }
   },
   "headers": [
@@ -55,7 +55,7 @@
       "destination": "/api/index.js"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api(?:/|$)).*)",
       "destination": "/index.html"
     }
   ]

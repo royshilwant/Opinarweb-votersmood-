@@ -1,7 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { db } from '../firebase';
-import { collection, getDocs } from 'firebase/firestore';
 import { getVibrantPartyColor } from '../utils/party_utils';
 import PartyBadge from './PartyBadge';
 import ChamberHemicycle from './ChamberHemicycle';
@@ -97,62 +95,7 @@ export default function MunicipalView() {
 
   const inspectorRef = useRef(null);
 
-  useEffect(() => {
-    let isMounted = true;
-    const applyRemoteList = (remoteList) => {
-      if (!Array.isArray(remoteList) || remoteList.length === 0 || !isMounted) return;
-      const combined = [...defaultMunicipalData];
-      remoteList.forEach((rem) => {
-        const idx = combined.findIndex(
-          (c) => c.id === rem.id || (c.name && rem.name && c.name.toLowerCase() === rem.name.toLowerCase() && Number(c.year) === Number(rem.year))
-        );
-        if (idx >= 0) combined[idx] = { ...combined[idx], ...rem };
-        else combined.unshift(rem);
-      });
-      setData(combined);
-    };
-
-    async function fetchRemote() {
-      // 1. In-memory module cache
-      if (municipalMemoryCache && (Date.now() - municipalMemoryAt) < MUN_CACHE_TTL_MS) {
-        applyRemoteList(municipalMemoryCache);
-        return;
-      }
-      // 2. sessionStorage cache across refreshes within the same tab
-      try {
-        const raw = sessionStorage.getItem(MUN_CACHE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed?.data) && (Date.now() - (parsed.ts || 0)) < MUN_CACHE_TTL_MS) {
-            municipalMemoryCache = parsed.data;
-            municipalMemoryAt = parsed.ts;
-            applyRemoteList(parsed.data);
-            return;
-          }
-        }
-      } catch {}
-
-      try {
-        const snap = await getDocs(collection(db, 'municipal_elections'));
-        const remoteList = [];
-        if (!snap.empty) {
-          snap.forEach((docSnap) => {
-            remoteList.push({ id: docSnap.id, ...docSnap.data() });
-          });
-        }
-        municipalMemoryCache = remoteList;
-        municipalMemoryAt = Date.now();
-        try {
-          sessionStorage.setItem(MUN_CACHE_KEY, JSON.stringify({ ts: municipalMemoryAt, data: remoteList }));
-        } catch {}
-        applyRemoteList(remoteList);
-      } catch {
-        // fallback cleanly to bundled JSON
-      }
-    }
-    fetchRemote();
-    return () => { isMounted = false; };
-  }, []);
+  // Served directly from bundled municipal_elections_data.json (0 Firestore reads on every visit).
 
   // Group records by unique corporation/body with sorted cycles array
   const groupedBodies = useMemo(() => {

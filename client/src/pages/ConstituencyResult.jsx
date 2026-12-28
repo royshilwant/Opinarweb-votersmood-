@@ -2,7 +2,7 @@ import { Helmet } from 'react-helmet-async';
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
 import { db } from '../firebase';
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { getVibrantPartyColor } from '../utils/party_utils';
 import municipalData from '../data/municipal_elections_data.json';
 import kalyanHistoryCycles from '../data/kalyan_history_cycles.json';
@@ -61,7 +61,7 @@ export default function ConstituencyResult({ year, stateSlug, constituencySlug, 
           constituency: constituencySlug,
           docId: docId || undefined
         });
-        if (apiRes && !apiRes.error) {
+        if (apiRes && typeof apiRes === 'object' && !apiRes.error && (apiRes.constituency || Array.isArray(apiRes.candidates))) {
           resolved = apiRes;
         }
       } catch {}
@@ -84,20 +84,7 @@ export default function ConstituencyResult({ year, stateSlug, constituencySlug, 
               break;
             }
           }
-
-          if (!resolved && year) {
-            const q = query(collection(db, 'elections_constituencies'), where('year', '==', parseInt(year, 10)));
-            const snap = await getDocs(q);
-            const targetAlpha = normAlpha(constituencySlug);
-            const targetStateAlpha = normAlpha(stateSlug);
-            snap.forEach(docSnap => {
-              if (resolved) return;
-              const d = docSnap.data();
-              if (normAlpha(d.constituency) === targetAlpha && (!targetStateAlpha || normAlpha(d.state) === targetStateAlpha)) {
-                resolved = { id: docSnap.id, ...d };
-              }
-            });
-          }
+          // Full-year Firestore scan disabled to prevent ~543-read spikes on misses.
         } catch (error) {
           console.error('Error fetching constituency from Firestore:', error);
         }
@@ -354,10 +341,10 @@ export default function ConstituencyResult({ year, stateSlug, constituencySlug, 
           <a href="/" onClick={(e) => { e.preventDefault(); navigateSPA('/'); }} style={{ color: 'var(--ink-black)', textDecoration: 'none', fontWeight: 700 }}>FRONT PAGE</a>
           <span>/</span>
           <a href={isAssembly ? `/elections/state/${resolvedStateSlug}` : `/elections/lok-sabha/${displayYear}`} onClick={(e) => { e.preventDefault(); onBack?.(); }} style={{ color: 'var(--ink-black)', textDecoration: 'none', fontWeight: 700 }}>
-            {isAssembly ? `${data.state.toUpperCase()} ${displayYear}` : `LOK SABHA ${displayYear}`}
+            {isAssembly ? `${String(data.state || stateSlug || '').toUpperCase()} ${displayYear}` : `LOK SABHA ${displayYear}`}
           </a>
           <span>/</span>
-          <span style={{ color: 'var(--ink-black)', fontWeight: 700 }}>{data.constituency.toUpperCase()}</span>
+          <span style={{ color: 'var(--ink-black)', fontWeight: 700 }}>{String(data.constituency || constituencySlug || '').toUpperCase()}</span>
         </nav>
 
         <button onClick={onBack} className="btn-secondary" style={{ height: '30px', fontSize: '10.5px', padding: '0 12px' }}>
@@ -401,7 +388,7 @@ export default function ConstituencyResult({ year, stateSlug, constituencySlug, 
                   ● {relatedMun.status === 'RESULT' ? 'FINAL RESULT' : 'LIVE'}
                 </span>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', fontWeight: 800, color: '#0F766E', letterSpacing: '0.08em' }}>
-                  {relatedMun.year} CIVIC ELECTION • {relatedMun.lastElectionDate} • UNDER {data.constituency.toUpperCase()} LS
+                  {relatedMun.year} CIVIC ELECTION • {relatedMun.lastElectionDate} • UNDER {String(data.constituency || constituencySlug || '').toUpperCase()} LS
                 </span>
               </div>
               <span className="badge badge-official">
@@ -421,7 +408,7 @@ export default function ConstituencyResult({ year, stateSlug, constituencySlug, 
                 {relatedMun.keyLeaders.map(kl => {
                   const inner = (
                     <>
-                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: '#64748B', letterSpacing: '0.06em' }}>{kl.role.toUpperCase()}</div>
+                      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: '#64748B', letterSpacing: '0.06em' }}>{String(kl.role || '').toUpperCase()}</div>
                       <div style={{ fontFamily: 'var(--font-serif)', fontSize: '14px', fontWeight: 800, color: '#0F172A' }}>
                         {kl.name}{kl.leaderId ? ' →' : ''}
                       </div>
@@ -693,7 +680,7 @@ export default function ConstituencyResult({ year, stateSlug, constituencySlug, 
                   ● FINAL RESULT
                 </span>
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', fontWeight: 800, color: winnerAccent, letterSpacing: '0.08em' }}>
-                  {electionLabel.toUpperCase()} • {data.state.toUpperCase()}
+                  {String(electionLabel || '').toUpperCase()} • {String(data.state || stateSlug || '').toUpperCase()}
                   {effectiveData.constituencyType && effectiveData.constituencyType !== 'GEN' ? ` • (${effectiveData.constituencyType})` : ''}
                 </span>
               </div>
@@ -892,7 +879,7 @@ export default function ConstituencyResult({ year, stateSlug, constituencySlug, 
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
                 <div>
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9.5px', fontWeight: 700, color: '#64748B', letterSpacing: '0.07em' }}>
-                    CITIZEN RATING • {data.constituency.toUpperCase()} {isAssembly ? 'MLA' : 'MP'}
+                    CITIZEN RATING • {String(data.constituency || constituencySlug || '').toUpperCase()} {isAssembly ? 'MLA' : 'MP'}
                   </div>
                   <div style={{ fontFamily: 'var(--font-serif)', fontSize: '14.5px', fontWeight: 800, color: '#0F172A' }}>
                     How is {winner?.name || data.constituency} performing?

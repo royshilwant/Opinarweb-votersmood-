@@ -3,10 +3,12 @@ import { db } from '../config/firebase.js';
 import { collection, addDoc, getDocs, doc, deleteDoc, updateDoc, query, where, getDoc, increment } from 'firebase/firestore';
 import { verifyAuthToken, requireAuth } from '../middleware/auth.js';
 import { trackUserActivity } from './auth.js';
+import { recordDbRead, recordCacheHit } from '../utils/dbStats.js';
 
 const router = express.Router();
 
 let IN_MEMORY_POSTS = [];
+export const getCachedPosts = () => IN_MEMORY_POSTS;
 
 // Helper to increment/decrement leader openQuestionsCount & pendingCount in Cloud Firestore DB
 const incrementLeaderQuestionCounts = async (leaderId, delta) => {
@@ -33,6 +35,7 @@ router.get('/', async (req, res) => {
       try {
         const postsRef = collection(db, 'posts');
         const snap = await getDocs(postsRef);
+        recordDbRead('posts', snap.docs.length || 1, 'GET /api/posts');
         if (snap.docs.length > 0) {
           IN_MEMORY_POSTS = snap.docs.map(docSnap => {
             const d = docSnap.data();

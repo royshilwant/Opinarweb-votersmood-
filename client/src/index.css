@@ -164,6 +164,302 @@ a {
   padding: 0 28px;
 }
 
+/* Live 2027 Editorial Desk responsive grids */
+.hero-split-2027 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr);
+  gap: 20px;
+  align-items: stretch;
+  margin-bottom: 28px;
+}
+
+.candidate-grid-2027 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.live27-masthead-split {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+}
+
+.live27-carousel-track {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 4px 2px 12px;
+  scrollbar-width: none;
+}
+.live27-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.live27-party-card {
+  flex: 0 0 216px;
+  height: 292px;
+  scroll-snap-align: start;
+  position: relative;
+  overflow: hidden;
+}
+
+.ls-multiples-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.mun-master-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.mun-command-bar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: nowrap;
+}
+
+.mun-inspector-sticky {
+  position: sticky;
+  top: 1.5rem;
+}
+
+.zp-desktop-only {
+  display: block;
+}
+
+.zp-mobile-only {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .zp-desktop-only {
+    display: none;
+  }
+  .zp-mobile-only {
+    display: block;
+  }
+}
+
+/* Entry Pulse Card (Global Overlay) */
+.entry-pulse-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(17, 17, 17, 0.2);
+  backdrop-filter: blur(1.5px);
+  -webkit-backdrop-filter: blur(1.5px);
+  transition: opacity 420ms ease;
+  padding: 16px;
+}
+
+.entry-pulse-card {
+  position: relative;
+  width: min(88vw, 1220px);
+  height: min(84vh, 690px);
+  background-color: #F4F0E8;
+  border: 1.5px solid #111111;
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 48px;
+}
+
+.entry-pulse-close {
+  position: absolute;
+  top: 22px;
+  right: 24px;
+  width: 38px;
+  height: 38px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: #111111;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.entry-pulse-close:hover {
+  background-color: rgba(17, 17, 17, 0.06);
+  border-color: rgba(17, 17, 17, 0.2);
+}
+
+.entry-pulse-stage {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr minmax(280px, 400px) 1fr;
+  align-items: center;
+  gap: 32px;
+}
+
+.entry-pulse-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  padding: 8px;
+}
+
+.entry-pulse-avatar {
+  width: clamp(190px, 21vw, 275px);
+  height: clamp(190px, 21vw, 275px);
+  border-radius: 50%;
+  overflow: hidden;
+  border: 2.5px solid #111111;
+  background-color: #E8E3D8;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+}
+.entry-pulse-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.entry-pulse-name {
+  font-family: var(--font-serif);
+  font-size: clamp(24px, 2.5vw, 32px);
+  font-weight: 900;
+  color: #111111;
+  text-align: center;
+  line-height: 1.15;
+}
+
+.entry-pulse-vote-btn {
+  min-width: 176px;
+  height: 48px;
+  padding: 0 34px;
+  border: 1.5px solid #111111;
+  border-radius: 999px;
+  background-color: #FFFFFF;
+  color: #111111;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
+}
+.entry-pulse-vote-btn:hover:not(:disabled) {
+  background-color: #111111;
+  color: #FFFFFF;
+  transform: translateY(-1px);
+}
+.entry-pulse-vote-btn.is-selected {
+  background-color: #111111;
+  color: #FFFFFF;
+  cursor: default;
+}
+.entry-pulse-vote-btn.is-locked {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.entry-pulse-meter {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.entry-pulse-svg {
+  width: 100%;
+  max-width: 390px;
+  height: auto;
+  display: block;
+}
+
+@media (max-width: 767px) {
+  .entry-pulse-card {
+    width: 92vw;
+    height: auto;
+    max-height: 90vh;
+    padding: 44px 18px 28px;
+    border-radius: 20px;
+  }
+  .entry-pulse-stage {
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 12px;
+  }
+  .entry-pulse-meter {
+    grid-column: 1 / -1;
+    order: -1;
+    margin-bottom: 4px;
+  }
+  .entry-pulse-svg {
+    max-width: 210px;
+  }
+  .entry-pulse-avatar {
+    width: 106px;
+    height: 106px;
+  }
+  .entry-pulse-name {
+    font-size: 16px;
+  }
+  .entry-pulse-vote-btn {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    padding: 0 12px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .ls-multiples-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mun-master-detail {
+    grid-template-columns: 1fr;
+  }
+  .mun-inspector-sticky {
+    position: static;
+  }
+  .mun-command-bar {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 600px) {
+  .ls-multiples-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 860px) {
+  .hero-split-2027 {
+    grid-template-columns: 1fr;
+  }
+  .candidate-grid-2027 {
+    grid-template-columns: 1fr;
+  }
+  .live27-masthead-split {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .live27-header-map {
+    width: 100% !important;
+    height: 150px !important;
+  }
+  .live27-party-card {
+    flex: 0 0 186px;
+    height: 262px;
+  }
+}
+
 /* ==========================================================================
    STANDARDIZED BROADSHEET PAGE HEADER & EDITORIAL RULES
    Used across every page & subpage for unmistakable consistency

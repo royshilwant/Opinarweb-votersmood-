@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { getVibrantPartyColor } from '../utils/party_utils';
 
-const norm = (s) => String(s || '').replace(/\s*\((sc|st|gen|bl)\)\s*/gi, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+const norm = (s) => {
+  const clean = String(s || '').replace(/\s*\((sc|st|gen|bl)\)\s*/gi, '').replace(/[^a-z0-9]/gi, '').toLowerCase();
+  if (clean === 'uttarkhand' || clean === 'uttaranchal') return 'uttarakhand';
+  return clean;
+};
 
 function makeProjector(features, W, H, padRatio = 0.06) {
   let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
@@ -86,7 +90,8 @@ export default function MiniIndiaLocator({
   stateSlug = '',
   isAssembly = false,
   accentParty = '',
-  onNavigate
+  onNavigate,
+  hideButtons = false
 }) {
   const [mapPaths, setMapPaths] = useState([]);
   const [seat, setSeat] = useState(null);
@@ -164,14 +169,16 @@ export default function MiniIndiaLocator({
   }, [constituencyName, stateName, isAssembly]);
 
   return (
-    <div style={{ flex: '0 0 198px', border: '1px solid #CBD5E1', backgroundColor: '#F8FAFC', padding: '8px', textAlign: 'center' }}>
-      <a
-        href="/elections/map"
-        onClick={(e) => { e.preventDefault(); onNavigate?.('/elections/map'); }}
-        style={{ textDecoration: 'none', display: 'block' }}
-        title={`View ${constituencyName} on Interactive India Map`}
-      >
-        <svg viewBox="0 0 216 224" style={{ width: '100%', height: 'auto', display: 'block', marginBottom: '6px' }} aria-label={`Map highlighting ${constituencyName}`}>
+    <div style={{
+      flex: hideButtons ? '1 1 auto' : '0 0 198px',
+      width: hideButtons ? '100%' : undefined,
+      border: '1px solid #CBD5E1',
+      backgroundColor: '#F8FAFC',
+      padding: '8px',
+      textAlign: 'center'
+    }}>
+      {hideButtons ? (
+        <svg viewBox="0 0 216 224" style={{ width: '100%', maxWidth: '220px', height: 'auto', display: 'block', margin: '0 auto 6px' }} aria-label={`Map highlighting ${constituencyName}`}>
           {mapPaths.map(mp => (
             <path
               key={mp.id}
@@ -190,44 +197,73 @@ export default function MiniIndiaLocator({
             </>
           )}
         </svg>
-      </a>
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '8.5px', fontWeight: 700, color: accentColor, marginBottom: '5px' }}>
-        ● {String(constituencyName || '').toUpperCase()} {isAssembly ? 'AC' : 'LS'}
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px' }}>
-        <a
-          href={`/elections/state/${stateSlug}`}
-          onClick={(e) => { e.preventDefault(); onNavigate?.(`/elections/state/${stateSlug}`); }}
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: '8.5px',
-            fontWeight: 800,
-            color: '#0F172A',
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #CBD5E1',
-            padding: '4px 3px',
-            textDecoration: 'none'
-          }}
-        >
-          STATE →
-        </a>
+      ) : (
         <a
           href="/elections/map"
           onClick={(e) => { e.preventDefault(); onNavigate?.('/elections/map'); }}
-          style={{
-            fontFamily: 'var(--font-mono)',
-            fontSize: '8.5px',
-            fontWeight: 800,
-            color: '#FFFFFF',
-            backgroundColor: '#0F766E',
-            border: '1px solid #0F766E',
-            padding: '4px 3px',
-            textDecoration: 'none'
-          }}
+          style={{ textDecoration: 'none', display: 'block' }}
+          title={`View ${constituencyName} on Interactive India Map`}
         >
-          INDIA MAP →
+          <svg viewBox="0 0 216 224" style={{ width: '100%', height: 'auto', display: 'block', marginBottom: '6px' }} aria-label={`Map highlighting ${constituencyName}`}>
+            {mapPaths.map(mp => (
+              <path
+                key={mp.id}
+                d={mp.d}
+                fill={mp.highlight ? '#FED7AA' : '#E2E8F0'}
+                stroke={mp.highlight ? '#EA580C' : '#FFFFFF'}
+                strokeWidth={isAssembly ? 0.35 : (mp.highlight ? 0.9 : 0.45)}
+              />
+            ))}
+            {seat && (
+              <>
+                <path d={seat.d} fill={accentColor} stroke="#FFFFFF" strokeWidth="0.7" />
+                {seat.pt && (
+                  <circle cx={seat.pt[0]} cy={seat.pt[1]} r="3.4" fill={accentColor} stroke="#FFFFFF" strokeWidth="1.2" />
+                )}
+              </>
+            )}
+          </svg>
         </a>
+      )}
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', fontWeight: 700, color: accentColor, marginBottom: hideButtons ? 0 : '5px' }}>
+        ● {String(constituencyName || '').toUpperCase()} {isAssembly ? 'AC' : 'LS'}
       </div>
+      {!hideButtons && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '5px' }}>
+          <a
+            href={`/elections/state/${stateSlug}`}
+            onClick={(e) => { e.preventDefault(); onNavigate?.(`/elections/state/${stateSlug}`); }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '8.5px',
+              fontWeight: 800,
+              color: '#0F172A',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              padding: '4px 3px',
+              textDecoration: 'none'
+            }}
+          >
+            STATE →
+          </a>
+          <a
+            href="/elections/map"
+            onClick={(e) => { e.preventDefault(); onNavigate?.('/elections/map'); }}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '8.5px',
+              fontWeight: 800,
+              color: '#FFFFFF',
+              backgroundColor: '#0F766E',
+              border: '1px solid #0F766E',
+              padding: '4px 3px',
+              textDecoration: 'none'
+            }}
+          >
+            INDIA MAP →
+          </a>
+        </div>
+      )}
     </div>
   );
 }

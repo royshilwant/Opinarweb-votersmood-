@@ -606,14 +606,24 @@ export default function ConstituencyResult({ year, stateSlug, constituencySlug, 
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', color: 'var(--ink-slate)' }}>
                 TOTAL WARDS/SEATS: <strong style={{ color: '#0F172A' }}>{relatedMun.totalSeats}</strong> • DISTRICT: <strong style={{ color: '#0F172A' }}>{relatedMun.district}, {relatedMun.state}</strong>
               </span>
-              <button
-                type="button"
-                onClick={() => navigateSPA('/elections/municipal')}
-                className="btn-primary"
-                style={{ height: '32px', fontSize: '10.5px', padding: '0 14px' }}
-              >
-                Open Full Municipal Corporations Page →
-              </button>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => navigateSPA('/elections/municipal/kalyan-dombivli')}
+                  className="btn-primary"
+                  style={{ height: '32px', fontSize: '10.5px', padding: '0 14px' }}
+                >
+                  Open Kalyan-Dombivli Ward Page →
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigateSPA('/elections/municipal')}
+                  className="btn-secondary"
+                  style={{ height: '32px', fontSize: '10.5px', padding: '0 12px' }}
+                >
+                  All Municipal Bodies
+                </button>
+              </div>
             </div>
           </section>
         );

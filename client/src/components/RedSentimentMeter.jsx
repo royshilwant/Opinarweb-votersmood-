@@ -3,7 +3,13 @@ import React from 'react';
 export default function RedSentimentMeter({
   value = 0,
   leftLabel = 'Incumbent',
-  rightLabel = 'Opposition'
+  rightLabel = 'Opposition',
+  onVoteLeft = null,
+  onVoteRight = null,
+  selectedSide = null,
+  showPercentages = false,
+  leftPct = null,
+  rightPct = null
 }) {
   const numericValue = Number.isFinite(Number(value)) ? Number(value) : 0;
   const clamped = Math.max(-100, Math.min(100, numericValue));
@@ -55,13 +61,81 @@ export default function RedSentimentMeter({
           <circle cx="100" cy="100" r="8.5" fill="#111111" />
           <circle cx="100" cy="100" r="3.5" fill="#DC2626" />
         </g>
+
+        {/* Minimal post-vote percentage reference marks inside meter arc */}
+        {showPercentages && typeof leftPct === 'number' && typeof rightPct === 'number' && (
+          <>
+            <text
+              x="26"
+              y="114"
+              textAnchor="middle"
+              fontFamily="var(--font-mono)"
+              fontSize="10.5"
+              fontWeight="700"
+              fill={selectedSide === 'left' ? '#DC2626' : '#525252'}
+            >
+              {`${leftPct}%`}
+            </text>
+            <text
+              x="174"
+              y="114"
+              textAnchor="middle"
+              fontFamily="var(--font-mono)"
+              fontSize="10.5"
+              fontWeight="700"
+              fill={selectedSide === 'right' ? '#DC2626' : '#525252'}
+            >
+              {`${rightPct}%`}
+            </text>
+          </>
+        )}
       </svg>
 
       {/* Meter Axis Labels */}
       <div className="red-meter-labels">
-        <span className={clamped < -5 ? 'is-leaning' : ''}>{leftLabel}</span>
+        {onVoteLeft ? (
+          <button
+            type="button"
+            onClick={onVoteLeft}
+            className={clamped < -5 || selectedSide === 'left' ? 'is-leaning' : ''}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              cursor: selectedSide ? 'default' : 'pointer',
+              font: 'inherit',
+              letterSpacing: 'inherit',
+              textTransform: 'inherit',
+              color: selectedSide === 'left' ? '#DC2626' : 'inherit'
+            }}
+          >
+            {leftLabel}
+          </button>
+        ) : (
+          <span className={clamped < -5 ? 'is-leaning' : ''}>{leftLabel}</span>
+        )}
         <span className="red-meter-pulse">Pulse</span>
-        <span className={clamped > 5 ? 'is-leaning' : ''}>{rightLabel}</span>
+        {onVoteRight ? (
+          <button
+            type="button"
+            onClick={onVoteRight}
+            className={clamped > 5 || selectedSide === 'right' ? 'is-leaning' : ''}
+            style={{
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              cursor: selectedSide ? 'default' : 'pointer',
+              font: 'inherit',
+              letterSpacing: 'inherit',
+              textTransform: 'inherit',
+              color: selectedSide === 'right' ? '#DC2626' : 'inherit'
+            }}
+          >
+            {rightLabel}
+          </button>
+        ) : (
+          <span className={clamped > 5 ? 'is-leaning' : ''}>{rightLabel}</span>
+        )}
       </div>
     </div>
   );

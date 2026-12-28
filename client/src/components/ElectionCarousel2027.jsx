@@ -1,8 +1,32 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ELECTIONS_2027 } from '../data/elections2027';
 import RedSentimentMeter from './RedSentimentMeter';
+import { api } from '../api/client';
 
 const STORAGE_KEY = 'opinar_2027_state_votes';
+
+function getVoterToken() {
+  try {
+    let tok = localStorage.getItem('opinar_voter_token');
+    if (!tok) {
+      tok = `v_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+      localStorage.setItem('opinar_voter_token', tok);
+    }
+    return tok;
+  } catch {
+    return `v_${Math.random().toString(36).slice(2)}`;
+  }
+}
+
+function buildLocalMeter(leftVotes, rightVotes) {
+  const left = Math.max(0, Number(leftVotes) || 0);
+  const right = Math.max(0, Number(rightVotes) || 0);
+  const total = left + right;
+  const leftPct = total > 0 ? Math.round((left / total) * 100) : 50;
+  const rightPct = total > 0 ? 100 - leftPct : 50;
+  const needleValue = total > 0 ? Math.round(((right - left) / total) * 85) : 0;
+  return { left, right, total, leftPct, rightPct, needleValue };
+}
 
 function ContenderPortrait({ contender, hasVotedState, isSelected, onVote }) {
   const initials = contender.name
@@ -87,6 +111,7 @@ function readParamMeters() {
 export default function ElectionCarousel2027({ meterOverride = null }) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [votes, setVotes] = useState({});
+  const [pulseMeters, setPulseMeters] = useState({});
   const [paramMeters, setParamMeters] = useState({});
   const [announcement, setAnnouncement] = useState('');
 
@@ -110,7 +135,23 @@ export default function ElectionCarousel2027({ meterOverride = null }) {
     const syncParams = () => setParamMeters(readParamMeters());
     syncParams();
     window.addEventListener('popstate', syncParams);
-    return () => window.removeEventListener('popstate', syncParams);
+
+    let active = true;
+    api.getLive2027PulseMeters()
+      .then((res) => {
+        if (!active) return;
+        if (res?.meters && typeof res.meters === 'object') {
+          setPulseMeters(res.meters);
+        }
+      })
+      .catch(() => {
+        // Fallback to localStorage only
+      });
+
+    return () => {
+      active = false;
+      window.removeEventListener('popstate', syncParams);
+    };
   }, []);
 
   const announceSlide = useCallback((idx) => {
@@ -210,6 +251,11 @@ export default function ElectionCarousel2027({ meterOverride = null }) {
 
   const handleVote = (stateId, contenderId) => {
     if (votes[stateId]) return;
+    const election = ELECTIONS_2027.find((e) => e.id === stateId);
+    if (!election) return;
+
+    const side = contenderId === election.incumbent.id ? 'left' : 'right';
+    const pollKey = `state_${stateId}`;
     const updated = { ...votes, [stateId]: contenderId };
     setVotes(updated);
     try {
@@ -217,6 +263,30 @@ export default function ElectionCarousel2027({ meterOverride = null }) {
     } catch {
       // Ignore storage errors
     }
+
+    // Optimistic meter update so needle & % marks appear instantaneously
+    setPulseMeters((prev) => {
+      const curr = prev[pollKey] || { left: 0, right: 0 };
+      const next = buildLocalMeter(
+        (Number(curr.left) || 0) + (side === 'left' ? 1 : 0),
+        (Number(curr.right) || 0) + (side === 'right' ? 1 : 0)
+      );
+      return { ...prev, [pollKey]: next };
+    });
+
+    api.voteLive2027PulseMeter({
+      pollKey,
+      side,
+      voterToken: getVoterToken()
+    })
+      .then((res) => {
+        if (res?.meter && typeof res.meter === 'object') {
+          setPulseMeters((prev) => ({ ...prev, [pollKey]: res.meter }));
+        }
+      })
+      .catch(() => {
+        // Keep optimistic local meter
+      });
   };
 
   const current = ELECTIONS_2027[activeIndex] || ELECTIONS_2027[0];
@@ -276,11 +346,27 @@ export default function ElectionCarousel2027({ meterOverride = null }) {
         {ELECTIONS_2027.map((election, idx) => {
           const votedContenderId = votes[election.id];
           const hasVotedState = Boolean(votedContenderId);
+          const selectedSide = hasVotedState
+            ? (votedContenderId === election.incumbent.id ? 'left' : 'right')
+            : null;
+          const liveMeter = pulseMeters[`state_${election.id}`];
+          const leftPct = liveMeter && liveMeter.total > 0
+            ? liveMeter.leftPct
+            : selectedSide === 'left'
+            ? 100
+            : selectedSide === 'right'
+            ? 0
+            : 50;
+          const rightPct = liveMeter && liveMeter.total > 0
+            ? liveMeter.rightPct
+            : 100 - leftPct;
           const meterValue =
             meterOverride && typeof meterOverride === 'object' && meterOverride[election.id] !== undefined
               ? meterOverride[election.id]
               : paramMeters[election.id] !== undefined
               ? paramMeters[election.id]
+              : liveMeter && liveMeter.total > 0
+              ? liveMeter.needleValue
               : election.defaultMeterValue;
 
           return (
@@ -306,6 +392,10 @@ export default function ElectionCarousel2027({ meterOverride = null }) {
                     value={meterValue}
                     leftLabel={election.incumbent.party}
                     rightLabel={election.lop.party}
+                    selectedSide={selectedSide}
+                    showPercentages={hasVotedState}
+                    leftPct={leftPct}
+                    rightPct={rightPct}
                   />
                 </div>
 

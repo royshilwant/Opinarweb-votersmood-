@@ -132,7 +132,9 @@ export default function LeaderDetail({ leaderId, onBack, openRegisterModal }) {
     };
 
     fetchLeaderData(true);
-    const intervalId = setInterval(() => fetchLeaderData(false), 60000);
+    const intervalId = setInterval(() => {
+      if (!document.hidden) fetchLeaderData(false);
+    }, 300000);
 
     return () => {
       isMounted = false;

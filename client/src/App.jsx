@@ -5,6 +5,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import RegisterModal from './components/RegisterModal';
 import ErrorBoundary from './components/ErrorBoundary';
+import EntryPulseCard from './components/EntryPulseCard';
 import Home from './pages/Home';
 
 const lazyRetry = (componentImport) =>
@@ -23,7 +24,6 @@ const lazyRetry = (componentImport) =>
   });
 
 const Polls = lazyRetry(() => import('./pages/Polls'));
-const Insights = lazyRetry(() => import('./pages/Insights'));
 const Leaders = lazyRetry(() => import('./pages/Leaders'));
 const LeaderDetail = lazyRetry(() => import('./pages/LeaderDetail'));
 const Admin = lazyRetry(() => import('./pages/Admin'));
@@ -33,16 +33,20 @@ const ConstituencyResult = lazyRetry(() => import('./pages/ConstituencyResult'))
 const ByElectionDetail = lazyRetry(() => import('./pages/ByElectionDetail'));
 const ParliamentHub = lazyRetry(() => import('./pages/ParliamentHub'));
 const PrivacyPolicy = lazyRetry(() => import('./pages/PrivacyPolicy'));
+const Live2027Hub = lazyRetry(() => import('./pages/Live2027Hub'));
+const Live2027State = lazyRetry(() => import('./pages/Live2027State'));
+const Live2027Constituency = lazyRetry(() => import('./pages/Live2027Constituency'));
+const KalyanDombivliMunicipal = lazyRetry(() => import('./pages/KalyanDombivliMunicipal'));
 
-const KNOWN_TABS = ['discussions', 'polls', 'insights', 'directory', 'parliament', 'trending', 'admin', 'elections', 'election', 'by-elections', 'privacy-policy'];
+const KNOWN_TABS = ['discussions', 'polls', 'directory', 'parliament', 'trending', 'admin', 'elections', 'election', 'by-elections', 'privacy-policy', 'live-2027'];
 
 function AppContent() {
   const { isRegisterOpen, openRegisterModal, closeRegisterModal } = useAuth();
   const [activeTab, setActiveTab] = useState('discussions');
   const [selectedLeaderSlug, setSelectedLeaderSlug] = useState(null);
-  const [selectedInsightSlug, setSelectedInsightSlug] = useState(null);
   const [selectedElection, setSelectedElection] = useState(null);
   const [selectedByElection, setSelectedByElection] = useState(null);
+  const [selectedLive2027, setSelectedLive2027] = useState(null);
   const [electionCategory, setElectionCategory] = useState('LOK_SABHA');
   const [lastSelectedState, setLastSelectedState] = useState('Maharashtra');
   const [lastSelectedYear, setLastSelectedYear] = useState(2024);
@@ -66,6 +70,23 @@ function AppContent() {
         setSelectedLeaderSlug(null);
         setSelectedElection(null);
         document.title = 'The Opinar Gazette | Public Voice & Electoral Chronicle';
+      } else if (path === 'live-2027' || path.startsWith('live-2027/')) {
+        const parts = path.split('/').filter(Boolean);
+        const stateSlug = parts[1] || null;
+        const constituencySlug = parts[2] || null;
+        setSelectedLeaderSlug(null);
+        setSelectedElection(null);
+        setSelectedByElection(null);
+        if (stateSlug && constituencySlug) {
+          setSelectedLive2027({ stateSlug, constituencySlug });
+          setActiveTab('live-2027-constituency');
+        } else if (stateSlug) {
+          setSelectedLive2027({ stateSlug });
+          setActiveTab('live-2027-state');
+        } else {
+          setSelectedLive2027(null);
+          setActiveTab('live-2027');
+        }
       } else if (path === 'privacy-policy' || path.startsWith('privacy-policy/')) {
         setActiveTab('privacy-policy');
         setSelectedLeaderSlug(null);
@@ -124,6 +145,18 @@ function AppContent() {
           setSelectedByElection(null);
         }
       } else if (
+        path === 'elections/municipal/kalyan-dombivli' ||
+        path === 'election/municipal/kalyan-dombivli' ||
+        path === 'elections/municipal/kdmc' ||
+        path === 'election/municipal/kdmc' ||
+        path === 'kalyan-dombivli'
+      ) {
+        setElectionCategory('MUNICIPAL');
+        setSelectedLeaderSlug(null);
+        setSelectedElection(null);
+        setSelectedByElection(null);
+        setActiveTab('kdmc-municipal');
+      } else if (
         path === 'elections' ||
         path === 'election' ||
         path === 'election/lok-sabha' ||
@@ -162,18 +195,10 @@ function AppContent() {
         setSelectedElection(null);
         setOpenMapOnElections(false);
         document.title = 'Parliament & State Assembly Bills | The Opinar Gazette';
-      } else if (path.startsWith('insights/')) {
-        const slug = path.split('insights/')[1];
-        setSelectedInsightSlug(slug);
-        setActiveTab('insights');
-        setSelectedLeaderSlug(null);
-        setSelectedElection(null);
-        document.title = 'Political Dispatch • The Opinar Gazette';
       } else if (KNOWN_TABS.includes(path)) {
         setActiveTab(path);
         setSelectedLeaderSlug(null);
         setSelectedElection(null);
-        setSelectedInsightSlug(null);
         document.title = `The Opinar Gazette • ${path.toUpperCase()}`;
       } else {
         setSelectedLeaderSlug(path);
@@ -213,7 +238,6 @@ function AppContent() {
   const handleTabChange = (tab) => {
     setSelectedLeaderSlug(null);
     setSelectedElection(null);
-    setSelectedInsightSlug(null);
     setSelectedByElection(null);
     setActiveTab(tab);
     const newPath = tab === 'discussions' ? '/' : `/${tab}`;
@@ -284,19 +308,6 @@ function AppContent() {
           <React.Suspense fallback={<div style={{ padding: '48px', textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: '12px', letterSpacing: '0.1em' }}>TYPESETTING BROADSHEET EDITION...</div>}>
             {activeTab === 'discussions' && <Home openRegisterModal={openRegisterModal} />}
             {activeTab === 'polls' && <Polls />}
-            {activeTab === 'insights' && (
-              <Insights
-                initialSlug={selectedInsightSlug}
-                onSelectSlug={(slug) => {
-                  setSelectedInsightSlug(slug);
-                  if (slug) {
-                    window.history.pushState({}, '', `/insights/${slug}`);
-                  } else {
-                    window.history.pushState({}, '', `/insights`);
-                  }
-                }}
-              />
-            )}
             {activeTab === 'directory' && <Leaders onSelectLeader={handleSelectLeader} />}
             {activeTab === 'parliament' && <ParliamentHub />}
             {activeTab === 'elections' && (
@@ -353,6 +364,35 @@ function AppContent() {
             )}
             {activeTab === 'admin' && <Admin />}
             {activeTab === 'privacy-policy' && <PrivacyPolicy />}
+            {activeTab === 'live-2027' && (
+              <Live2027Hub
+                onSelectState={(stateSlug) => handleNavigatePath(`/live-2027/${stateSlug}`)}
+              />
+            )}
+            {activeTab === 'live-2027-state' && selectedLive2027?.stateSlug && (
+              <Live2027State
+                stateSlug={selectedLive2027.stateSlug}
+                onBack={() => handleNavigatePath('/live-2027')}
+                onSelectConstituency={(stateSlug, constituencySlug) =>
+                  handleNavigatePath(`/live-2027/${stateSlug}/${constituencySlug}`)
+                }
+              />
+            )}
+            {activeTab === 'live-2027-constituency' && selectedLive2027?.stateSlug && selectedLive2027?.constituencySlug && (
+              <Live2027Constituency
+                stateSlug={selectedLive2027.stateSlug}
+                constituencySlug={selectedLive2027.constituencySlug}
+                onBack={() => handleNavigatePath(`/live-2027/${selectedLive2027.stateSlug}`)}
+                onBackToHub={() => handleNavigatePath('/live-2027')}
+                onSelectNearby={(stSlug, csSlug) => handleNavigatePath(`/live-2027/${stSlug}/${csSlug}`)}
+                onOpen2022Result={(yr, stSlug, csSlug, stName) =>
+                  handleSelectConstituency(yr, stSlug, csSlug, false, stName)
+                }
+              />
+            )}
+            {activeTab === 'kdmc-municipal' && (
+              <KalyanDombivliMunicipal onNavigate={handleNavigatePath} />
+            )}
           </React.Suspense>
         </ErrorBoundary>
       </main>
@@ -362,6 +402,7 @@ function AppContent() {
       )}
 
       <RegisterModal isOpen={isRegisterOpen} onClose={closeRegisterModal} />
+      <EntryPulseCard />
     </div>
   );
 }

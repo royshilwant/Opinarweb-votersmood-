@@ -16,6 +16,7 @@ import adminRouter from './routes/admin.js';
 import insightsRouter from './routes/insights.js';
 import electionsRouter from './routes/elections.js';
 import parliamentRouter from './routes/parliament.js';
+import live2027Router from './routes/live2027.js';
 
 dotenv.config();
 
@@ -54,6 +55,7 @@ app.use('/api/insights', insightsRouter);
 app.use('/api/elections', electionsRouter);
 app.use('/api/election', electionsRouter);
 app.use('/api/parliament', parliamentRouter);
+app.use('/api/live-2027', live2027Router);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

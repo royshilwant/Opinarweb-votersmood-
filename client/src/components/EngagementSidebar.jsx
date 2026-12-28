@@ -14,18 +14,8 @@ export default function EngagementSidebar() {
   const [trending, setTrending] = useState([]);
 
   useEffect(() => {
-    api.getCommunityPolls().then(data => {
-      const pollsList = Array.isArray(data) ? data : (data?.polls || []);
-      const counts = {};
-      pollsList.forEach(p => {
-        if (p.targetElection) {
-          counts[p.targetElection] = (counts[p.targetElection] || 0) + 1;
-        }
-      });
-
-      const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      setTrending(sorted);
-    }).catch(() => {});
+    // Community polls paused — do not fetch
+    setTrending([]);
   }, []);
 
   const getLabel = (val) => {

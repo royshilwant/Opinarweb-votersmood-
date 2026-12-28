@@ -290,20 +290,13 @@ export default function Navbar({
   const navigateToLive2027 = () => {
     setSearchExpanded(false);
     setDrawerOpen(false);
-    const scrollToCarousel = () => {
-      const el = document.getElementById('live-2027');
-      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-    if (window.location.pathname === '/' || window.location.pathname === '/discussions') {
-      scrollToCarousel();
-    } else {
-      navigateTo('/', 'discussions');
-      setTimeout(scrollToCarousel, 180);
-    }
+    navigateTo('/live-2027', 'live-2027');
   };
 
+  const isLive2027Active = ['live-2027', 'live-2027-state', 'live-2027-constituency'].includes(activeTab);
+
   const isElectionsActive = ['elections', 'election', 'election-year-detail', 'constituency-result', 'by-election-detail'].includes(activeTab);
-  const isPollsInsightsActive = ['polls', 'insights'].includes(activeTab);
+  const isPollsActive = activeTab === 'polls';
 
   return (
     <>
@@ -346,14 +339,14 @@ export default function Navbar({
             <button
               type="button"
               onClick={() => navigateTo('/polls', 'polls')}
-              className={`masthead-link ${isPollsInsightsActive ? 'is-active' : ''}`}
+              className={`masthead-link ${isPollsActive ? 'is-active' : ''}`}
             >
               Polls
             </button>
             <button
               type="button"
               onClick={navigateToLive2027}
-              className="masthead-link masthead-live-link"
+              className={`masthead-link masthead-live-link ${isLive2027Active ? 'is-active' : ''}`}
               title="Live Election Update 2027"
             >
               <Live2027Icon size={26} />
@@ -489,8 +482,8 @@ export default function Navbar({
           </div>
         </div>
 
-        {/* Subtle Sub-Tab Strip (only on Elections, Parliament, Polls/Insights) */}
-        {(isElectionsActive || activeTab === 'parliament' || isPollsInsightsActive) && (() => {
+        {/* Subtle Sub-Tab Strip (only on Elections, Parliament, Polls) */}
+        {(isElectionsActive || activeTab === 'parliament' || isPollsActive) && (() => {
           const params = new URLSearchParams(locSearch);
           const tabParam = params.get('tab');
           const viewParam = params.get('view');
@@ -511,8 +504,7 @@ export default function Navbar({
               ]
             : [
                 { id: 'polls-live', label: 'Public Ballots', path: '/polls', active: activeTab === 'polls' && viewParam !== 'leaderboard' },
-                { id: 'polls-leaderboard', label: 'Standings', path: '/polls?view=leaderboard', active: activeTab === 'polls' && viewParam === 'leaderboard' },
-                { id: 'insights', label: 'Dispatches', path: '/insights', active: activeTab === 'insights' }
+                { id: 'polls-leaderboard', label: 'Standings', path: '/polls?view=leaderboard', active: activeTab === 'polls' && viewParam === 'leaderboard' }
               ];
           const fallbackTab = isElectionsActive ? 'elections' : (activeTab === 'parliament' ? 'parliament' : null);
 
@@ -631,15 +623,6 @@ export default function Navbar({
 
             <button
               type="button"
-              onClick={() => navigateTo('/insights', 'insights')}
-              className={`nav-drawer-link ${activeTab === 'insights' ? 'is-active' : ''}`}
-            >
-              <span>Dispatches</span>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-slate)' }}>V</span>
-            </button>
-
-            <button
-              type="button"
               disabled
               aria-disabled="true"
               className="nav-drawer-link"
@@ -699,7 +682,7 @@ export default function Navbar({
           { id: 'discussions', label: 'Front', path: '/', icon: PulseIcon, active: activeTab === 'discussions' },
           { id: 'elections', label: 'Elections', path: '/elections/lok-sabha', icon: PillarIcon, active: isElectionsActive },
           { id: 'parliament', label: 'Bills', path: '/parliament', icon: BillIcon, active: activeTab === 'parliament' },
-          { id: 'polls', label: 'Polls', path: '/polls', icon: BallotIcon, active: isPollsInsightsActive }
+          { id: 'polls', label: 'Polls', path: '/polls', icon: BallotIcon, active: isPollsActive }
         ].map((item) => {
           const IconComp = item.icon;
           return (
@@ -718,7 +701,7 @@ export default function Navbar({
         <button
           type="button"
           onClick={navigateToLive2027}
-          className="mobile-bottom-nav-btn mobile-bottom-live-btn"
+          className={`mobile-bottom-nav-btn mobile-bottom-live-btn ${isLive2027Active ? 'is-active' : ''}`}
           aria-label="Live Election Update 2027"
         >
           <Live2027Icon size={36} />

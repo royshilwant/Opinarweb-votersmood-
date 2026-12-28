@@ -3,18 +3,44 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { api } from '../api/client';
 import { db } from '../firebase';
 import { collection, getDocs } from 'firebase/firestore';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { LineChart, Line, BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ReferenceLine, ResponsiveContainer } from 'recharts';
 import List from 'lucide-react/dist/esm/icons/list';
 import ChevronDown from 'lucide-react/dist/esm/icons/chevron-down';
+import TrendingUp from 'lucide-react/dist/esm/icons/trending-up';
+import CircleDot from 'lucide-react/dist/esm/icons/circle-dot';
+import BarChart3 from 'lucide-react/dist/esm/icons/bar-chart-3';
+import PieChartIcon from 'lucide-react/dist/esm/icons/pie-chart';
 import { getVibrantPartyColor } from '../utils/party_utils';
 import PartyBadge from '../components/PartyBadge';
 import ChamberHemicycle from '../components/ChamberHemicycle';
+import LokSabhaMultiCycleChart from '../components/LokSabhaMultiCycleChart';
 import localStateMetadata from '../data/state_elections_metadata.json';
 import localLokSabhaMetadata from '../data/lok_sabha_metadata.json';
 import ByElectionsView from '../components/ByElectionsView';
 import MunicipalView from '../components/MunicipalView';
 import PanchayatView from '../components/PanchayatView';
 import IndiaMapExplorer from '../components/IndiaMapExplorer';
+
+const META_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const readMetaCache = (key) => {
+  try {
+    const raw = sessionStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.data)) return null;
+    if ((Date.now() - (parsed.ts || 0)) > META_CACHE_TTL_MS) return null;
+    return parsed.data;
+  } catch {
+    return null;
+  }
+};
+const writeMetaCache = (key, data) => {
+  try {
+    sessionStorage.setItem(key, JSON.stringify({ ts: Date.now(), data }));
+  } catch {
+    // ignore storage quota errors
+  }
+};
 
 const historicalStateMap = {
   'madras': 'Tamil Nadu',
@@ -115,6 +141,10 @@ export default function ElectionsHub({
 
   const [yearDropdownOpen, setYearDropdownOpen] = useState(false);
   const [stateDropdownOpen, setStateDropdownOpen] = useState(false);
+  const [chartMode, setChartMode] = useState('trajectory'); // trajectory | hemicycle | bars | donut
+  const [yearRange, setYearRange] = useState('1952-2024'); // 1952-2024 | 1989-2024 | 2014-2024
+  const [pinnedYear, setPinnedYear] = useState(null);
+  const [visibleSeries, setVisibleSeries] = useState(['BJP', 'INC', 'Others']);
   const scrollRef = React.useRef(null);
 
   useEffect(() => {
@@ -131,12 +161,16 @@ export default function ElectionsHub({
   useEffect(() => {
     async function fetchData() {
       try {
-        const q = collection(db, 'elections_metadata');
-        const querySnapshot = await getDocs(q);
-        const data = [];
-        querySnapshot.forEach(doc => {
-          data.push(doc.data());
-        });
+        let data = readMetaCache('opinar_cache_elections_metadata');
+        if (!data) {
+          const q = collection(db, 'elections_metadata');
+          const querySnapshot = await getDocs(q);
+          data = [];
+          querySnapshot.forEach(doc => {
+            data.push(doc.data());
+          });
+          writeMetaCache('opinar_cache_elections_metadata', data);
+        }
 
         const LOK_SABHA_YEARS = [1952, 1957, 1962, 1967, 1971, 1977, 1980, 1984, 1989, 1991, 1996, 1998, 1999, 2004, 2009, 2014, 2019, 2024];
         const mapByYear = {};
@@ -157,8 +191,12 @@ export default function ElectionsHub({
           majorElections.forEach(d => {
             const existing = mergedByYear[d.year];
             const pw = d.party_wins || d.partyWins || {};
-            // Keep rich local metadata (especially 2024 543-seat ECI tally) if Firestore is older or incomplete
-            if (existing && d.year >= 2024 && (existing.total_seats || 0) >= (d.total_seats || d.totalSeats || 0)) {
+            // Keep complete local metadata whenever Firestore is missing seats (e.g. 1952: 401 vs 489, 2024: 543)
+            const remoteTotal = d.total_seats || d.totalSeats || 0;
+            if (existing && (existing.total_seats || 0) > remoteTotal) {
+              return;
+            }
+            if (existing && d.year >= 2024 && (existing.total_seats || 0) >= remoteTotal) {
               return;
             }
             const incSeats = (pw['INC'] || 0) + (pw['INC(I)'] || 0) + (pw['INC(R)'] || 0);
@@ -187,10 +225,14 @@ export default function ElectionsHub({
     if (electionType === 'ASSEMBLY' && stateElectionData.length <= localStateMetadata.length) {
       async function fetchStateData() {
         try {
-          const q = collection(db, 'state_elections_metadata');
-          const querySnapshot = await getDocs(q);
-          const data = [];
-          querySnapshot.forEach(doc => { data.push(doc.data()); });
+          let data = readMetaCache('opinar_cache_state_elections_metadata');
+          if (!data) {
+            const q = collection(db, 'state_elections_metadata');
+            const querySnapshot = await getDocs(q);
+            data = [];
+            querySnapshot.forEach(doc => { data.push(doc.data()); });
+            writeMetaCache('opinar_cache_state_elections_metadata', data);
+          }
           if (data.length > 0) {
             const merged = [...localStateMetadata];
             data.forEach(rem => {
@@ -363,16 +405,57 @@ export default function ElectionsHub({
     else handleYearSelect(year);
   };
 
-  const getTopParties = (year) => {
+  const getAllParties = (year) => {
     const yearData = currentData.find(d => d.year === year);
     if (!yearData || !yearData.party_wins) return [];
     return Object.entries(yearData.party_wins)
-      .map(([party, seats]) => ({ party, seats, total: yearData.total_seats }))
-      .sort((a, b) => b.seats - a.seats)
-      .slice(0, 10);
+      .filter(([, seats]) => Number(seats) > 0)
+      .map(([party, seats]) => ({ party, seats: Number(seats), total: yearData.total_seats }))
+      .sort((a, b) => b.seats - a.seats);
   };
 
-  const topParties = getTopParties(activeYear);
+  const getTopParties = (year) => getAllParties(year).slice(0, 10);
+
+  const allPartiesForYear = getAllParties(activeYear);
+  const topParties = allPartiesForYear.slice(0, 10);
+
+  const LS_SERIES_DEFS = useMemo(() => ([
+    { id: 'BJP', label: 'BJP / BJS', color: '#F97316', dash: undefined, width: 2.6, keys: ['BJP', 'BJS'] },
+    { id: 'INC', label: 'INC', color: '#0284C7', dash: '7 3', width: 2.2, keys: ['INC', 'INC(I)', 'INC(R)'] },
+    { id: 'SP', label: 'SP', color: '#DC2626', dash: undefined, width: 2.0, keys: ['SP'] },
+    { id: 'BSP', label: 'BSP', color: '#7C3AED', dash: undefined, width: 2.0, keys: ['BSP'] },
+    { id: 'TMC', label: 'TMC', color: '#10B981', dash: undefined, width: 2.0, keys: ['AITC', 'TMC'] },
+    { id: 'DMK', label: 'DMK', color: '#B91C1C', dash: '4 2', width: 2.0, keys: ['DMK'] },
+    { id: 'AIADMK', label: 'AIADMK', color: '#16A34A', dash: '4 2', width: 2.0, keys: ['AIADMK', 'ADMK'] },
+    { id: 'LEFT', label: 'LEFT', color: '#991B1B', dash: '3 3', width: 1.9, keys: ['CPI', 'CPM', 'CPI(M)'] },
+    { id: 'Others', label: 'Regional & Others', color: '#64748B', dash: '2 3', width: 1.8, keys: null }
+  ]), []);
+
+  const enrichedChartData = useMemo(() => {
+    const startYear = yearRange === '2014-2024' ? 2014 : yearRange === '1989-2024' ? 1989 : 0;
+    return currentData
+      .filter(d => !isLS || !startYear || Number(d.year) >= startYear)
+      .map(d => {
+        const pw = d.party_wins || {};
+        const sumKeys = (keys) => keys.reduce((s, k) => s + (Number(pw[k]) || 0), 0);
+        return {
+          ...d,
+          SP: sumKeys(['SP']),
+          BSP: sumKeys(['BSP']),
+          TMC: sumKeys(['AITC', 'TMC']),
+          DMK: sumKeys(['DMK']),
+          AIADMK: sumKeys(['AIADMK', 'ADMK']),
+          LEFT: sumKeys(['CPI', 'CPM', 'CPI(M)'])
+        };
+      });
+  }, [currentData, isLS, yearRange]);
+
+  const toggleSeries = (id) => {
+    setVisibleSeries(prev => {
+      if (prev.includes(id)) return prev.length > 1 ? prev.filter(x => x !== id) : prev;
+      return [...prev, id];
+    });
+  };
 
   const HEADER_META = {
     MAP: {
@@ -405,8 +488,8 @@ export default function ElectionsHub({
 
   return (
     <div
-      className={electionType === 'MAP' ? 'map-fullbleed-wrap' : 'container page-main-container'}
-      style={electionType === 'MAP'
+      className={(electionType === 'MAP' || electionType === 'PANCHAYAT') ? 'map-fullbleed-wrap' : 'container page-main-container'}
+      style={(electionType === 'MAP' || electionType === 'PANCHAYAT')
         ? { width: '100%', padding: 0, margin: 0 }
         : { padding: '18px 28px 64px' }}
     >
@@ -451,8 +534,8 @@ export default function ElectionsHub({
         <meta property="og:type" content="website" />
       </Helmet>
 
-      {/* Compact single-line H1 for SEO (zero extra box/clutter, hidden on full-screen Map) */}
-      {electionType !== 'MAP' && (
+      {/* Compact single-line H1 for SEO (zero extra box/clutter, hidden on full-screen Map & Panchayati Raj) */}
+      {electionType !== 'MAP' && electionType !== 'PANCHAYAT' && (
         <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '18px', fontWeight: 800, color: 'var(--ink-black)', margin: '0 0 12px 0', lineHeight: 1.2 }}>
           {activeMeta.title}
         </h1>
@@ -482,7 +565,10 @@ export default function ElectionsHub({
 
       {(isLS || isAS) && (
         <>
-          {/* HISTORICAL SEAT SHARE LINE CHART */}
+          {isLS ? (
+            <LokSabhaMultiCycleChart data={currentData} />
+          ) : (
+          /* HISTORICAL SEAT SHARE LINE CHART */
           <div className="gazette-card" style={{ padding: '24px 26px', marginBottom: '26px', borderTop: '2px solid var(--ink-black)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '16px', paddingBottom: '12px', borderBottom: '1px solid var(--rule-hairline)' }}>
               <div>
@@ -494,7 +580,46 @@ export default function ElectionsHub({
                 </h2>
               </div>
 
-              {isAS && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                {isLS && (
+                  <div role="tablist" aria-label="Visualization mode" style={{ display: 'inline-flex', border: '1px solid #111111', backgroundColor: '#FFFFFF' }}>
+                    {[
+                      { id: 'trajectory', label: 'Trajectory', Icon: TrendingUp },
+                      { id: 'hemicycle', label: 'Hemicycle', Icon: CircleDot },
+                      { id: 'bars', label: 'Bars', Icon: BarChart3 },
+                      { id: 'donut', label: 'Donut', Icon: PieChartIcon }
+                    ].map(({ id, label, Icon }) => {
+                      const active = chartMode === id;
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          title={label}
+                          aria-label={label}
+                          onClick={() => setChartMode(id)}
+                          style={{
+                            width: '32px',
+                            height: '30px',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            border: 'none',
+                            borderRight: id !== 'donut' ? '1px solid #E5E5E5' : 'none',
+                            backgroundColor: active ? '#111111' : 'transparent',
+                            color: active ? '#FFFFFF' : '#525252',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          <Icon size={14} />
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {isAS && (
                 <div className="election-dropdown-container" style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', position: 'relative', zIndex: 50 }}>
                   {/* YEAR SELECTOR */}
                   <div style={{ position: 'relative' }}>
@@ -607,35 +732,309 @@ export default function ElectionsHub({
                   </div>
                 </div>
               )}
+              </div>
             </div>
 
-            {currentData.length > 0 ? (
-              <div style={{ width: '100%', height: '300px' }}>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={currentData} margin={{ top: 18, right: 26, left: 10, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="2 3" stroke="#D4D4CE" vertical={false} />
-                    <XAxis dataKey="year" stroke="#575753" tickLine={false} axisLine={{ stroke: '#0A0A0A' }} tick={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 11, fill: '#0A0A0A' }} />
-                    <YAxis stroke="#575753" tickLine={false} axisLine={false} tick={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 11, fill: '#575753' }} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #0A0A0A', borderRadius: '0px', color: '#0A0A0A', fontFamily: 'IBM Plex Mono, monospace', fontSize: '12px', boxShadow: '4px 4px 0 rgba(10,10,10,0.12)' }}
-                      itemStyle={{ fontWeight: 700, color: '#0A0A0A' }}
+            {currentData.length > 0 ? (() => {
+              const activeYearObj = currentData.find(d => d.year === activeYear);
+              const activeTotalSeats = activeYearObj?.total_seats || allPartiesForYear.reduce((s, p) => s + p.seats, 0);
+              const activeMajMark = Math.floor(activeTotalSeats / 2) + 1;
+
+              const matchesSeriesFilter = (partyCode) => {
+                if (!isLS || visibleSeries.includes('Others')) return true;
+                return LS_SERIES_DEFS.some(def => def.keys && visibleSeries.includes(def.id) && def.keys.includes(partyCode));
+              };
+
+              const filteredYearParties = allPartiesForYear.filter(p => matchesSeriesFilter(p.party));
+              const hemiItems = allPartiesForYear.map(p => ({
+                party: p.party,
+                value: p.seats,
+                display: `${p.seats} ${p.seats === 1 ? 'seat' : 'seats'}`,
+                color: matchesSeriesFilter(p.party) ? getVibrantPartyColor(p.party) : '#E2E8F0'
+              }));
+
+              const barData = (filteredYearParties.length > 0 ? filteredYearParties : allPartiesForYear)
+                .slice(0, 12)
+                .map(p => ({ party: p.party, seats: p.seats, color: getVibrantPartyColor(p.party) }));
+
+              const donutSource = (filteredYearParties.length > 0 ? filteredYearParties : allPartiesForYear);
+              const donutTop6 = donutSource.slice(0, 6);
+              const donutOthers = donutSource.slice(6).reduce((s, p) => s + p.seats, 0);
+              const donutData = [
+                ...donutTop6.map(p => ({ name: p.party, value: p.seats, color: getVibrantPartyColor(p.party) })),
+                ...(donutOthers > 0 ? [{ name: 'Others', value: donutOthers, color: '#94A3B8' }] : [])
+              ];
+
+              const effectiveMode = isLS ? chartMode : 'trajectory';
+
+              return (
+                <>
+                  {effectiveMode === 'trajectory' && (
+                    <div style={{ width: '100%', height: '300px' }}>
+                      <ResponsiveContainer width="100%" height={300}>
+                        <LineChart
+                          data={enrichedChartData}
+                          margin={{ top: 18, right: 26, left: 10, bottom: 5 }}
+                          onClick={(state) => {
+                            if (state?.activeLabel) {
+                              const yr = Number(state.activeLabel);
+                              if (!Number.isNaN(yr)) {
+                                setPinnedYear(prev => prev === yr ? null : yr);
+                                if (isLS) setActiveYearLS(yr);
+                              }
+                            }
+                          }}
+                        >
+                          <CartesianGrid strokeDasharray="2 3" stroke="#D4D4CE" vertical={false} />
+                          <XAxis dataKey="year" stroke="#575753" tickLine={false} axisLine={{ stroke: '#0A0A0A' }} tick={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 11, fill: '#0A0A0A' }} />
+                          <YAxis stroke="#575753" tickLine={false} axisLine={false} tick={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 11, fill: '#575753' }} />
+                          {pinnedYear && (
+                            <ReferenceLine x={pinnedYear} stroke="#111111" strokeDasharray="3 3" strokeWidth={1.2} />
+                          )}
+                          <Tooltip
+                            cursor={{ stroke: '#111111', strokeDasharray: '3 3', strokeWidth: 1 }}
+                            wrapperStyle={{ pointerEvents: 'none', zIndex: 30 }}
+                            contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #0A0A0A', borderRadius: '0px', color: '#0A0A0A', fontFamily: 'IBM Plex Mono, monospace', fontSize: '12px', boxShadow: '4px 4px 0 rgba(10,10,10,0.12)' }}
+                            itemStyle={{ fontWeight: 700, color: '#0A0A0A' }}
+                          />
+                          {isLS ? (
+                            LS_SERIES_DEFS.filter(def => visibleSeries.includes(def.id)).map(def => (
+                              <Line
+                                key={def.id}
+                                type="monotone"
+                                dataKey={def.id}
+                                name={def.label}
+                                stroke={def.color}
+                                strokeWidth={def.width}
+                                strokeDasharray={def.dash}
+                                dot={{ r: 3, fill: def.color }}
+                                activeDot={{ r: 5 }}
+                              />
+                            ))
+                          ) : (
+                            <>
+                              <Line type="monotone" dataKey="BJP" name="BJP / BJS" stroke="#F97316" strokeWidth={2.6} dot={{ r: 3.5, fill: '#F97316' }} activeDot={{ r: 5 }} />
+                              <Line type="monotone" dataKey="INC" name="INC" stroke="#0284C7" strokeWidth={2.2} strokeDasharray="7 3" dot={{ r: 3, fill: '#0284C7' }} activeDot={{ r: 5 }} />
+                              <Line type="monotone" dataKey="party_wins.AITC" name="AITC / TMC" stroke="#10B981" strokeWidth={2} strokeDasharray="4 2" dot={{ r: 2.5 }} />
+                              <Line type="monotone" dataKey="party_wins.SP" name="SP" stroke="#DC2626" strokeWidth={2} strokeDasharray="3 3" dot={{ r: 2.5 }} />
+                              <Line type="monotone" dataKey="party_wins.AAP" name="AAP" stroke="#0D9488" strokeWidth={2} dot={{ r: 2.5 }} />
+                              <Line type="monotone" dataKey="Others" name="Regional & Others" stroke="#64748B" strokeWidth={1.8} strokeDasharray="2 3" dot={false} />
+                            </>
+                          )}
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  {effectiveMode === 'hemicycle' && (
+                    <ChamberHemicycle
+                      items={hemiItems}
+                      total={activeTotalSeats}
+                      centerValue={String(activeTotalSeats)}
+                      centerLabel={`LOK SABHA ${activeYear}`}
+                      majorityMark={activeMajMark}
+                      exactDots
+                      showAllParties
                     />
-                    <Legend wrapperStyle={{ paddingTop: '16px', fontFamily: 'IBM Plex Mono, monospace', fontSize: '11px' }} />
-                    <Line type="monotone" dataKey="BJP" name="BJP / BJS" stroke="#F97316" strokeWidth={2.6} dot={{ r: 3.5, fill: '#F97316' }} activeDot={{ r: 5 }} />
-                    <Line type="monotone" dataKey="INC" name="INC" stroke="#0284C7" strokeWidth={2.2} strokeDasharray="7 3" dot={{ r: 3, fill: '#0284C7' }} activeDot={{ r: 5 }} />
-                    {isAS && <Line type="monotone" dataKey="party_wins.AITC" name="AITC / TMC" stroke="#10B981" strokeWidth={2} strokeDasharray="4 2" dot={{ r: 2.5 }} />}
-                    {isAS && <Line type="monotone" dataKey="party_wins.SP" name="SP" stroke="#DC2626" strokeWidth={2} strokeDasharray="3 3" dot={{ r: 2.5 }} />}
-                    {isAS && <Line type="monotone" dataKey="party_wins.AAP" name="AAP" stroke="#0D9488" strokeWidth={2} dot={{ r: 2.5 }} />}
-                    <Line type="monotone" dataKey="Others" name="Regional & Others" stroke="#64748B" strokeWidth={1.8} strokeDasharray="2 3" dot={false} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </div>
-            ) : (
+                  )}
+
+                  {effectiveMode === 'bars' && (
+                    <div style={{ width: '100%', height: '300px' }}>
+                      <ResponsiveContainer width="100%" height={300}>
+                        <BarChart data={barData} margin={{ top: 14, right: 20, left: 0, bottom: 10 }}>
+                          <CartesianGrid strokeDasharray="2 3" stroke="#D4D4CE" vertical={false} />
+                          <XAxis dataKey="party" stroke="#575753" tickLine={false} tick={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 10.5, fill: '#0A0A0A' }} />
+                          <YAxis stroke="#575753" tickLine={false} axisLine={false} tick={{ fontFamily: 'IBM Plex Mono, monospace', fontSize: 11, fill: '#575753' }} />
+                          <Tooltip
+                            wrapperStyle={{ pointerEvents: 'none', zIndex: 30 }}
+                            contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #0A0A0A', borderRadius: '0px', fontFamily: 'IBM Plex Mono, monospace', fontSize: '12px' }}
+                            formatter={(val) => [`${val} seats`, `Lok Sabha ${activeYear}`]}
+                          />
+                          <Bar dataKey="seats">
+                            {barData.map((entry, idx) => (
+                              <Cell key={`bar-${idx}`} fill={entry.color} />
+                            ))}
+                          </Bar>
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  )}
+
+                  {effectiveMode === 'donut' && (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '28px', minHeight: '290px' }}>
+                      <div style={{ width: '260px', height: '260px' }}>
+                        <ResponsiveContainer width="100%" height={260}>
+                          <PieChart>
+                            <Pie
+                              data={donutData}
+                              dataKey="value"
+                              nameKey="name"
+                              innerRadius={68}
+                              outerRadius={108}
+                              paddingAngle={1.5}
+                              stroke="#FFFFFF"
+                              strokeWidth={1.5}
+                            >
+                              {donutData.map((entry, idx) => (
+                                <Cell key={`pie-${idx}`} fill={entry.color} />
+                              ))}
+                            </Pie>
+                            <Tooltip
+                              wrapperStyle={{ pointerEvents: 'none', zIndex: 30 }}
+                              contentStyle={{ backgroundColor: '#FFFFFF', border: '1px solid #0A0A0A', borderRadius: '0px', fontFamily: 'IBM Plex Mono, monospace', fontSize: '11.5px' }}
+                              formatter={(val) => [`${val} seats (${((val / Math.max(1, activeTotalSeats)) * 100).toFixed(1)}%)`, 'Share']}
+                            />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', minWidth: '210px', fontFamily: 'var(--font-mono)', fontSize: '11.5px' }}>
+                        {donutData.map((d) => (
+                          <div key={d.name} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', borderBottom: '1px dashed #CBD5E1', paddingBottom: '4px' }}>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                              <i style={{ width: 9, height: 9, backgroundColor: d.color, display: 'inline-block' }} />
+                              <strong>{d.name}</strong>
+                            </span>
+                            <span>{`${d.value} (${((d.value / Math.max(1, activeTotalSeats)) * 100).toFixed(1)}%)`}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {isLS && (
+                    <div
+                      className="hide-scroll"
+                      style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '14px', paddingTop: '12px', borderTop: '1px solid var(--rule-light)', overflowX: 'auto', whiteSpace: 'nowrap' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setVisibleSeries(['BJP', 'INC', 'SP', 'TMC', 'DMK'])}
+                        style={{ padding: '3px 8px', fontFamily: 'var(--font-mono)', fontSize: '9.5px', fontWeight: 700, border: '1px solid #111111', backgroundColor: 'var(--paper-tint)', color: '#111111', cursor: 'pointer', flexShrink: 0 }}
+                      >
+                        TOP 5
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVisibleSeries(LS_SERIES_DEFS.map(d => d.id))}
+                        style={{ padding: '3px 8px', fontFamily: 'var(--font-mono)', fontSize: '9.5px', fontWeight: 700, border: '1px solid #111111', backgroundColor: 'var(--paper-tint)', color: '#111111', cursor: 'pointer', flexShrink: 0 }}
+                      >
+                        ALL MAJOR
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setVisibleSeries(['BJP', 'INC', 'Others']); setYearRange('1952-2024'); setPinnedYear(null); }}
+                        style={{ padding: '3px 8px', fontFamily: 'var(--font-mono)', fontSize: '9.5px', fontWeight: 700, border: '1px solid #D4D4D4', backgroundColor: '#FFFFFF', color: '#525252', cursor: 'pointer', flexShrink: 0 }}
+                      >
+                        RESET
+                      </button>
+                      <span style={{ width: '1px', height: '16px', backgroundColor: '#E5E5E5', margin: '0 2px', flexShrink: 0 }} />
+                      {LS_SERIES_DEFS.map((def) => {
+                        const isOn = visibleSeries.includes(def.id);
+                        return (
+                          <button
+                            key={def.id}
+                            type="button"
+                            onClick={() => toggleSeries(def.id)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '5px',
+                              padding: '3px 9px',
+                              fontFamily: 'var(--font-mono)',
+                              fontSize: '10px',
+                              fontWeight: 700,
+                              border: `1px solid ${isOn ? def.color : '#D4D4D4'}`,
+                              backgroundColor: '#FFFFFF',
+                              color: '#111111',
+                              opacity: isOn ? 1 : 0.4,
+                              cursor: 'pointer',
+                              flexShrink: 0
+                            }}
+                          >
+                            <span style={{ width: '7px', height: '7px', borderRadius: '50%', backgroundColor: def.color, display: 'inline-block' }} />
+                            {def.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {isLS && effectiveMode === 'trajectory' && (
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '6px', marginTop: '10px', flexWrap: 'wrap' }}>
+                      {['1952-2024', '1989-2024', '2014-2024'].map((rng) => (
+                        <button
+                          key={rng}
+                          type="button"
+                          onClick={() => setYearRange(rng)}
+                          style={{
+                            padding: '2px 8px',
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '10px',
+                            fontWeight: 700,
+                            border: yearRange === rng ? '1px solid #111111' : '1px solid #E5E5E5',
+                            backgroundColor: yearRange === rng ? '#111111' : '#FFFFFF',
+                            color: yearRange === rng ? '#FFFFFF' : '#525252',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {rng.replace('-', '–')}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {isLS && effectiveMode !== 'trajectory' && (
+                    <div
+                      className="hide-scroll"
+                      tabIndex={0}
+                      role="group"
+                      aria-label="Election year timeline scrubber"
+                      onKeyDown={(e) => {
+                        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                        e.preventDefault();
+                        const idx = currentData.findIndex(item => item.year === activeYear);
+                        if (idx === -1) return;
+                        const nextIdx = e.key === 'ArrowRight'
+                          ? Math.min(currentData.length - 1, idx + 1)
+                          : Math.max(0, idx - 1);
+                        setActiveYearLS(currentData[nextIdx].year);
+                      }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '5px', marginTop: '10px', overflowX: 'auto', whiteSpace: 'nowrap', paddingBottom: '2px', outline: 'none' }}
+                    >
+                      {currentData.map((d) => {
+                        const active = d.year === activeYear;
+                        return (
+                          <button
+                            key={`scrub-${d.year}`}
+                            type="button"
+                            onClick={() => setActiveYearLS(d.year)}
+                            style={{
+                              padding: '3px 9px',
+                              fontFamily: 'var(--font-mono)',
+                              fontSize: '10.5px',
+                              fontWeight: 700,
+                              border: active ? '1px solid #111111' : '1px solid #E5E5E5',
+                              backgroundColor: active ? '#111111' : '#FFFFFF',
+                              color: active ? '#FFFFFF' : '#525252',
+                              cursor: 'pointer',
+                              flexShrink: 0
+                            }}
+                          >
+                            {d.year}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              );
+            })() : (
               <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '260px', fontFamily: 'var(--font-editorial)', fontStyle: 'italic', color: 'var(--ink-pewter)' }}>
                 No archival trajectory available for {isLS ? 'Lok Sabha' : selectedState}.
               </div>
             )}
           </div>
+          )}
 
           {/* ARCHIVAL CHRONOLOGY SCRUBBER */}
           <div className="gazette-card" style={{ padding: '20px 24px', marginBottom: '28px' }}>
@@ -673,22 +1072,22 @@ export default function ElectionsHub({
             </div>
           </div>
 
-          {/* CHAMBER HEMICYCLE SUMMARY CARD (Kalyan Design across LS & ALL State Assemblies) */}
-          {topParties.length > 0 && (() => {
+          {/* CHAMBER HEMICYCLE SUMMARY CARD (Exact 1:1 Seat Dots + Full Party Ledger for LS) */}
+          {allPartiesForYear.length > 0 && (() => {
             const activeYearObj = currentData.find(d => d.year === activeYear);
-            const totalSeats = activeYearObj?.total_seats || topParties.reduce((s, p) => s + p.seats, 0);
+            const totalSeats = activeYearObj?.total_seats || allPartiesForYear.reduce((s, p) => s + p.seats, 0);
             const majMark = Math.floor(totalSeats / 2) + 1;
-            const leaderParty = topParties[0];
+            const leaderParty = allPartiesForYear[0];
             const leaderColor = getVibrantPartyColor(leaderParty?.party);
-            const usedSeats = topParties.slice(0, 8).reduce((s, p) => s + p.seats, 0);
-            const arcItems = topParties.slice(0, 8).map(p => ({
+            const listedSum = allPartiesForYear.reduce((s, p) => s + p.seats, 0);
+            const arcItems = allPartiesForYear.map(p => ({
               party: p.party,
               value: p.seats,
-              display: `${p.seats} seats`,
+              display: `${p.seats} ${p.seats === 1 ? 'seat' : 'seats'}`,
               color: getVibrantPartyColor(p.party)
             }));
-            if (totalSeats > usedSeats) {
-              arcItems.push({ party: 'Others', value: totalSeats - usedSeats, display: `${totalSeats - usedSeats} seats`, color: '#94A3B8' });
+            if (totalSeats > listedSum) {
+              arcItems.push({ party: 'Others', value: totalSeats - listedSum, display: `${totalSeats - listedSum} seats`, color: '#94A3B8' });
             }
             return (
               <section
@@ -713,6 +1112,9 @@ export default function ElectionsHub({
                   total={totalSeats}
                   centerValue={String(totalSeats)}
                   centerLabel={`${isLS ? 'LOK SABHA' : 'ASSEMBLY'} ${activeYear}`}
+                  majorityMark={majMark}
+                  exactDots={isLS}
+                  showAllParties={isLS}
                   maxDots={122}
                 />
               </section>

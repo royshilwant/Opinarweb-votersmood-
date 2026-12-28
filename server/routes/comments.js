@@ -3,45 +3,17 @@ import { db } from '../config/firebase.js';
 import { collection, addDoc, getDocs, doc, deleteDoc, updateDoc, query, where, increment } from 'firebase/firestore';
 import { verifyAuthToken, requireAuth } from '../middleware/auth.js';
 import { trackUserActivity } from './auth.js';
+import { recordDbRead, recordDbWrite, recordCacheHit } from '../utils/dbStats.js';
 
 const router = express.Router();
 
 let IN_MEMORY_COMMENTS = [];
+const COMMENTS_CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes per post
+const commentsFetchedAt = new Map();
 
-// GET /api/comments?postId=... - Fetch comments from Cloud Firestore DB
+// GET /api/comments?postId=... - Temporarily paused (0 Firestore reads)
 router.get('/', async (req, res) => {
-  const { postId } = req.query;
-  try {
-    let comments = [];
-
-    if (db && postId) {
-      try {
-        const commentsRef = collection(db, 'comments');
-        const q = query(commentsRef, where('postId', '==', postId));
-        const snap = await getDocs(q);
-        comments = snap.docs.map(docSnap => {
-          const d = docSnap.data();
-          return {
-            id: docSnap.id,
-            ...d,
-            agreeCount: Math.max(0, d.agreeCount || 0),
-            funnyCount: Math.max(0, d.funnyCount || 0)
-          };
-        });
-        console.log(`🔥 Firestore DB: Retrieved ${comments.length} comments for post [${postId}]`);
-      } catch (dbErr) {
-        console.warn('⚠️ Firestore read comments warning:', dbErr.message);
-      }
-    }
-
-    if (comments.length === 0) {
-      comments = IN_MEMORY_COMMENTS.filter(c => !postId || c.postId === postId);
-    }
-
-    res.json(comments);
-  } catch (error) {
-    res.json(IN_MEMORY_COMMENTS.filter(c => !postId || c.postId === postId));
-  }
+  res.json([]);
 });
 
 // POST /api/comments - Create comment or reply in Cloud Firestore DB
@@ -91,6 +63,7 @@ router.post('/', verifyAuthToken, requireAuth, async (req, res) => {
 
       const savedComment = { id: docRef.id, ...newComment };
       IN_MEMORY_COMMENTS.push(savedComment);
+      commentsFetchedAt.set(postId, Date.now());
       return res.status(201).json(savedComment);
     }
 

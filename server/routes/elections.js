@@ -456,8 +456,9 @@ router.get('/constituency', async (req, res) => {
           const pSnap = await withTimeout(getDoc(doc(db, 'constituency_pulses', seatKey)), 1200);
           if (pSnap.exists()) {
             pulseData = normalizeConstiPulse(pSnap.data());
-            CONSTI_PULSE_MEM.set(seatKey, pulseData);
           }
+          // Cache both existing and missing pulse docs so repeat visits cost 0 Firestore reads
+          CONSTI_PULSE_MEM.set(seatKey, pulseData);
         } catch {}
       }
       return { ...payload, seatKey, pulse: pulseData };

@@ -73,8 +73,7 @@ export const api = {
   // Topics
   getTopics: (params) => apiClient.get('/topics', { params }).then(r => r.data),
 
-  // Insights & Autonomous News Room
-  getInsights: () => apiClient.get('/insights').then(r => r.data),
+  // Live Elections (By-Elections)
   getLiveElections: () => apiClient.get('/insights/live-elections').then(r => r.data),
   getConstituencyResult: (params) => apiClient.get('/elections/constituency', { params }).then(r => r.data),
   voteConstituencyPulse: (data) => apiClient.post('/elections/constituency/pulse', data).then(r => r.data),
@@ -82,6 +81,13 @@ export const api = {
   getAtlasAssemblyLatest: () => apiClient.get('/elections/atlas-assembly-latest').then(r => r.data),
   getParliamentData: () => apiClient.get('/parliament').then(r => r.data),
   voteParliamentBillPulse: (id, data) => apiClient.post(`/parliament/bills/${id}/pulse`, data).then(r => r.data),
+
+  // Live 2027 Assembly Elections
+  getLive2027States: () => apiClient.get('/live-2027/states').then(r => r.data),
+  getLive2027State: (stateSlug) => apiClient.get(`/live-2027/${stateSlug}`).then(r => r.data),
+  getLive2027Constituency: (stateSlug, constituencySlug) => apiClient.get(`/live-2027/${stateSlug}/${constituencySlug}`).then(r => r.data),
+  getLive2027PulseMeters: () => apiClient.get('/live-2027/pulse-meters').then(r => r.data),
+  voteLive2027PulseMeter: (data) => apiClient.post('/live-2027/pulse-meters/vote', data).then(r => r.data),
 
   // Admin
   getAdminStats: () => apiClient.get('/admin/stats').then(r => r.data),

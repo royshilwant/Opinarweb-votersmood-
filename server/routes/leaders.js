@@ -373,40 +373,42 @@ router.post('/:id/pulse', verifyAuthToken, async (req, res) => {
   }
 });
 
-// GET /api/leaders/:id (Instant SEO Slug / ID Server Lookup from DB)
+// GET /api/leaders/:id (Memory-first lookup; falls back to Firestore only on cache miss)
 router.get('/:id', async (req, res) => {
   const param = req.params.id;
   const cleanSlug = param.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-');
+
+  const cachedLeader = LEADERS_CACHE.find(l =>
+    l.id === param ||
+    l.id === cleanSlug ||
+    (l.name && l.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-') === cleanSlug) ||
+    (l.name && l.name.toLowerCase().includes(param.toLowerCase()))
+  );
+  if (cachedLeader) {
+    return res.json({ ...cachedLeader, pulse: normalizePulse(cachedLeader.pulse) });
+  }
 
   if (db) {
     try {
       const snap = await withTimeout(getDoc(doc(db, 'leaders', param)), 1200);
       if (snap.exists()) {
         const d = snap.data();
-        return res.json({ ...(LEADERS_CACHE.find(l => l.id === snap.id) || {}), id: snap.id, ...d, pulse: normalizePulse(d.pulse || LEADERS_CACHE.find(l => l.id === snap.id)?.pulse) });
+        const merged = { id: snap.id, ...d, pulse: normalizePulse(d.pulse) };
+        LEADERS_CACHE.push(merged);
+        return res.json(merged);
       }
 
       const snapSlug = await withTimeout(getDoc(doc(db, 'leaders', cleanSlug)), 1200);
       if (snapSlug.exists()) {
         const d = snapSlug.data();
-        return res.json({ ...(LEADERS_CACHE.find(l => l.id === snapSlug.id) || {}), id: snapSlug.id, ...d, pulse: normalizePulse(d.pulse || LEADERS_CACHE.find(l => l.id === snapSlug.id)?.pulse) });
+        const merged = { id: snapSlug.id, ...d, pulse: normalizePulse(d.pulse) };
+        LEADERS_CACHE.push(merged);
+        return res.json(merged);
       }
     } catch (e) {}
   }
 
-  // Lookup in synchronized memory cache by ID or normalized name slug
-  const leader = LEADERS_CACHE.find(l => 
-    l.id === param || 
-    l.id === cleanSlug ||
-    (l.name && l.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-') === cleanSlug) ||
-    (l.name && l.name.toLowerCase().includes(param.toLowerCase()))
-  );
-
-  if (!leader) {
-    return res.status(404).json({ error: 'Representative profile not found in database.' });
-  }
-
-  res.json({ ...leader, pulse: normalizePulse(leader.pulse) });
+  return res.status(404).json({ error: 'Representative profile not found in database.' });
 });
 
 // POST /api/leaders - Dynamic Add Representative (Persisted & Merged in Firestore DB)

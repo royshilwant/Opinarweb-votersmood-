@@ -1,13 +1,26 @@
 {
   "lastIndex": 2,
   "crawledBodies": {},
-  "lastRun": "2026-10-19T04:25:32.516Z",
+  "lastRun": "2026-12-28T13:56:32.503Z",
   "currentPhase": "MAHANAGAR_PALIKA",
-  "phaseIndex": 3,
+  "phaseIndex": 5,
   "phaseStats": {
     "MAHANAGAR_PALIKA": {
       "total": 25,
-      "scraped": 3
+      "scraped": 5
+    },
+    "NAGAR_PALIKA": {
+      "total": 14,
+      "scraped": 13
+    },
+    "NAGAR_PARISHAD": {
+      "total": 4,
+      "scraped": 4
+    },
+    "NAGAR_PANCHAYAT": {
+      "total": 5,
+      "scraped": 5
     }
-  }
+  },
+  "cycleCount": 1
 }

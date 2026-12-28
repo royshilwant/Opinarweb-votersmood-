@@ -233,27 +233,9 @@ export default function CommentThread({ postId }) {
   const [showMainInput, setShowMainInput] = useState(true);
 
   useEffect(() => {
-    let isMounted = true;
-
-    const fetchLatestComments = (showLoading = false) => {
-      if (showLoading) setIsLoading(true);
-      api.getComments(postId).then(data => {
-        if (isMounted) {
-          setComments(data || []);
-          setIsLoading(false);
-        }
-      }).catch(() => {
-        if (isMounted) setIsLoading(false);
-      });
-    };
-
-    fetchLatestComments(true);
-    const intervalId = setInterval(() => fetchLatestComments(false), 60000);
-
-    return () => {
-      isMounted = false;
-      clearInterval(intervalId);
-    };
+    // Comment fetching temporarily paused (0 Firestore reads)
+    setComments([]);
+    setIsLoading(false);
   }, [postId]);
 
   const handleAddComment = async (parentId, text) => {

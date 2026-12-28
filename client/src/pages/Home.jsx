@@ -2,11 +2,7 @@ import { Helmet } from 'react-helmet-async';
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
 import ElectionCarousel2027 from '../components/ElectionCarousel2027';
-import PostComposer from '../components/PostComposer';
-import PostCard from '../components/PostCard';
 import OfficialElectionPoll from '../components/OfficialElectionPoll';
-import { CardSkeleton } from '../components/Skeleton';
-import EmptyState from '../components/EmptyState';
 
 const navigateClient = (path) => {
   window.history.pushState({}, '', path);
@@ -15,12 +11,9 @@ const navigateClient = (path) => {
 };
 
 export default function Home({ openRegisterModal }) {
-  const [posts, setPosts] = useState([]);
   const [featuredLeaders, setFeaturedLeaders] = useState([]);
   const [spotlightPoll, setSpotlightPoll] = useState(null);
-  const [recentInsights, setRecentInsights] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [composerOpen, setComposerOpen] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -28,23 +21,15 @@ export default function Home({ openRegisterModal }) {
     const loadData = (showLoading = false) => {
       if (showLoading) setLoading(true);
       Promise.all([
-        api.getPosts().catch(() => []),
         api.getLeaderPulseLeaderboard({ limit: 5 }).catch(() => ({ leaders: [] })),
-        api.getOfficialElections({ category: 'all' }).catch(() => []),
-        api.getInsights().catch(() => [])
-      ]).then(([postsData, leadersData, pollsData, insightsData]) => {
+        api.getOfficialElections({ category: 'all' }).catch(() => [])
+      ]).then(([leadersData, pollsData]) => {
         if (!isMounted) return;
-        const postsList = Array.isArray(postsData) ? postsData : (postsData?.posts || []);
-        setPosts(postsList);
-
         const lbList = Array.isArray(leadersData) ? leadersData : (leadersData?.leaders || []);
         setFeaturedLeaders(lbList.slice(0, 5));
 
         const pollsList = Array.isArray(pollsData) ? pollsData : (pollsData?.elections || []);
         setSpotlightPoll(pollsList[0] || null);
-
-        const insList = Array.isArray(insightsData) ? insightsData : (insightsData?.insights || []);
-        setRecentInsights(insList.slice(0, 3));
 
         setLoading(false);
       }).catch(() => {
@@ -53,7 +38,9 @@ export default function Home({ openRegisterModal }) {
     };
 
     loadData(true);
-    const intervalId = setInterval(() => loadData(false), 60000);
+    const intervalId = setInterval(() => {
+      if (!document.hidden) loadData(false);
+    }, 300000);
 
     return () => {
       isMounted = false;
@@ -61,32 +48,12 @@ export default function Home({ openRegisterModal }) {
     };
   }, []);
 
-  const handlePostCreated = (newPost) => {
-    setPosts((prev) => [newPost, ...(Array.isArray(prev) ? prev : [])]);
-    setComposerOpen(false);
-  };
-
   const handleSelectLeader = (leaderIdOrSlug) => {
     const cleanSlug = String(leaderIdOrSlug).toLowerCase().trim().replace(/[^a-z0-9]+/g, '-');
     navigateClient(`/directory/${cleanSlug}`);
   };
 
-  const safePosts = Array.isArray(posts) ? posts : [];
   const safeFeaturedLeaders = Array.isArray(featuredLeaders) ? featuredLeaders : [];
-
-  const getTrending = (arr) => {
-    const counts = {};
-    arr.forEach((item) => {
-      if (item && item.trim()) {
-        const val = item.trim().toUpperCase();
-        counts[val] = (counts[val] || 0) + 1;
-      }
-    });
-    return Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  };
-
-  const trendingIssues = getTrending(safePosts.map((p) => p.questionCategory).filter(Boolean));
-  const trendingElections = getTrending(safePosts.map((p) => p.topicTag).filter(Boolean));
 
   return (
     <div className="container front-page">
@@ -227,145 +194,6 @@ export default function Home({ openRegisterModal }) {
               )}
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* 4. LATEST EDITORIAL DISPATCHES */}
-      {recentInsights.length > 0 && (
-        <section className="front-section">
-          <div className="front-section-head">
-            <h2 className="front-section-title">Latest Editorial Dispatches</h2>
-            <button
-              type="button"
-              onClick={() => navigateClient('/insights')}
-              className="front-section-action"
-            >
-              Read Full Edition →
-            </button>
-          </div>
-
-          <div className="front-dispatches-grid hide-scroll">
-            {recentInsights.map((ins, idx) => (
-              <article
-                key={ins.id || ins.slug || idx}
-                role="link"
-                tabIndex={0}
-                onClick={() => navigateClient(ins.slug ? `/insights/${ins.slug}` : '/insights')}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    navigateClient(ins.slug ? `/insights/${ins.slug}` : '/insights');
-                  }
-                }}
-                className="front-dispatch-card"
-              >
-                <div>
-                  <div className="front-dispatch-kicker">
-                    0{idx + 1} · {(ins.category || 'Brief').toUpperCase()} · {(ins.timeAgo || 'Recent').toUpperCase()}
-                  </div>
-                  <h3 className="front-dispatch-title">{ins.title}</h3>
-                  <p className="front-dispatch-excerpt">
-                    {ins.subtitle || (Array.isArray(ins.paragraphs) ? `${ins.paragraphs[0]?.slice(0, 125)}…` : '')}
-                  </p>
-                </div>
-                <div className="front-dispatch-cta">Read Dispatch →</div>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* 5. LETTERS TO THE GAZETTE */}
-      <section className="front-section">
-        <div className="front-section-head">
-          <div>
-            <h2 className="front-section-title">Letters to the Gazette</h2>
-          </div>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11px', color: 'var(--ink-slate)', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-            {safePosts.length} Filed
-          </span>
-        </div>
-
-        <div className="front-letters-grid">
-          <div>
-            {/* Collapsible Composer */}
-            <button
-              type="button"
-              onClick={() => setComposerOpen((prev) => !prev)}
-              aria-expanded={composerOpen}
-              className="front-composer-toggle"
-            >
-              <span>{composerOpen ? 'Close Correspondence Desk' : 'Write a Letter to the Gazette'}</span>
-              <span>{composerOpen ? '−' : '+'}</span>
-            </button>
-
-            {composerOpen && (
-              <div style={{ marginBottom: '24px' }}>
-                <PostComposer onPostCreated={handlePostCreated} openRegisterModal={openRegisterModal} />
-              </div>
-            )}
-
-            {loading ? (
-              <div>
-                <CardSkeleton />
-                <CardSkeleton />
-              </div>
-            ) : safePosts.length === 0 ? (
-              <EmptyState
-                icon="§"
-                title="No Public Letters Filed Yet"
-                description="Be the first citizen to submit a constituency inquiry or public letter."
-                actionLabel="Write First Letter"
-                onAction={() => setComposerOpen(true)}
-              />
-            ) : (
-              <div className="front-letters-feed">
-                {safePosts.map((post) => (
-                  <PostCard
-                    key={post.id}
-                    post={post}
-                    onDelete={(id) => setPosts((prev) => (Array.isArray(prev) ? prev : []).filter((p) => p.id !== id))}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Clean Hairline Sidebar */}
-          <aside aria-label="Subjects and civic issues">
-            <div className="front-sidebar-block">
-              <div className="front-sidebar-heading">Subjects in Dispatch</div>
-              {trendingElections.length > 0 ? (
-                trendingElections.map(([election, count], idx) => (
-                  <div key={idx} className="front-sidebar-row">
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', fontWeight: 600, color: 'var(--ink-black)', wordBreak: 'break-word' }}>
-                      {election.startsWith('#') ? election : `#${election}`}
-                    </span>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10.5px', color: 'var(--ink-slate)', flexShrink: 0 }}>
-                      {count}
-                    </span>
-                  </div>
-                ))
-              ) : (
-                <div style={{ fontFamily: 'var(--font-sans)', fontSize: '13.5px', color: 'var(--ink-slate)', padding: '6px 0' }}>
-                  No subjects indexed yet.
-                </div>
-              )}
-            </div>
-
-            {trendingIssues.length > 0 && (
-              <div className="front-sidebar-block" style={{ borderBottom: 'none' }}>
-                <div className="front-sidebar-heading">Civic Issues</div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', paddingTop: '4px' }}>
-                  {trendingIssues.map(([issue, count]) => (
-                    <span key={issue} className="front-tag-pill">
-                      {issue} · {count}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-          </aside>
         </div>
       </section>
     </div>

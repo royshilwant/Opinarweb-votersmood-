@@ -2,49 +2,96 @@ import express from 'express';
 import { db } from '../config/firebase.js';
 import { collection, doc, setDoc, addDoc, getDocs, getDoc, deleteDoc, updateDoc, query, where, orderBy, limit } from 'firebase/firestore';
 import { verifyAuthToken, requireAuth, requireAdmin } from '../middleware/auth.js';
+import { getCachedPosts } from './posts.js';
+import { recordDbRead, recordDbWrite, recordCacheHit } from '../utils/dbStats.js';
 
 const router = express.Router();
 
+const POLLS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
+const SIGNALS_CACHE_TTL_MS = 2 * 60 * 1000; // 2 minutes
+
 let officialElectionsCache = [];
+let officialFetchedAt = 0;
+let officialInFlight = null;
+
 let communityPollsCache = [];
+let communityFetchedAt = 0;
+let communityInFlight = null;
+
+let signalsCache = null;
+let signalsFetchedAt = 0;
+
 const userVotesMap = new Map();
 
-// Async sync official election polls from Cloud Firestore DB
-const syncOfficialElectionsFromDB = async () => {
-  if (db) {
+// Async sync official election polls from Cloud Firestore DB (TTL-cached + in-flight dedupe)
+const syncOfficialElectionsFromDB = async (force = false) => {
+  if (!db) return;
+  const isFresh = !force && officialFetchedAt > 0 && (Date.now() - officialFetchedAt) < POLLS_CACHE_TTL_MS;
+  if (isFresh) {
+    recordCacheHit('official_elections', 'syncOfficialElectionsFromDB');
+    return;
+  }
+  if (officialInFlight) return officialInFlight;
+
+  officialInFlight = (async () => {
     try {
       const snap = await getDocs(query(collection(db, 'official_elections'), orderBy('createdAt', 'desc')));
+      officialFetchedAt = Date.now();
+      recordDbRead('official_elections', snap.docs.length || 1, 'syncOfficialElectionsFromDB');
       if (snap.docs.length > 0) {
         officialElectionsCache = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
         console.log(`🔥 Firestore DB: Synchronized ${officialElectionsCache.length} official election polls from database`);
       }
     } catch (e) {
       console.warn('⚠️ Firestore official polls sync warning:', e.message);
+    } finally {
+      officialInFlight = null;
     }
-  }
+  })();
+
+  return officialInFlight;
 };
 
-// Async sync community polls from Cloud Firestore DB
-const syncCommunityPollsFromDB = async () => {
-  if (db) {
+// Async sync community polls from Cloud Firestore DB (TTL-cached + in-flight dedupe)
+const syncCommunityPollsFromDB = async (force = false) => {
+  if (!db) return;
+  const isFresh = !force && communityFetchedAt > 0 && (Date.now() - communityFetchedAt) < POLLS_CACHE_TTL_MS;
+  if (isFresh) {
+    recordCacheHit('community_polls', 'syncCommunityPollsFromDB');
+    return;
+  }
+  if (communityInFlight) return communityInFlight;
+
+  communityInFlight = (async () => {
     try {
       const snap = await getDocs(query(collection(db, 'community_polls'), orderBy('createdAt', 'desc')));
+      communityFetchedAt = Date.now();
+      recordDbRead('community_polls', snap.docs.length || 1, 'syncCommunityPollsFromDB');
       if (snap.docs.length > 0) {
         communityPollsCache = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
         console.log(`🔥 Firestore DB: Synchronized ${communityPollsCache.length} community polls from database`);
       }
     } catch (e) {
       console.warn('⚠️ Firestore community polls sync warning:', e.message);
+    } finally {
+      communityInFlight = null;
     }
-  }
+  })();
+
+  return communityInFlight;
 };
 
 syncOfficialElectionsFromDB();
-syncCommunityPollsFromDB();
+// Community polls paused (0 Firestore reads until re-enabled)
 
-// GET /api/polls/signals - Live Polling Signals, Recent Activity, Discussed Constituencies & Hashtags (Synced with Firestore DB)
+// GET /api/polls/signals - Live Polling Signals (TTL-cached, reuses posts memory cache)
 router.get('/signals', async (req, res) => {
   try {
+    if (signalsCache && (Date.now() - signalsFetchedAt) < SIGNALS_CACHE_TTL_MS) {
+      recordCacheHit('signals', 'GET /api/polls/signals');
+      return res.json(signalsCache);
+    }
+
     let totalVotes = 0;
     let residentTotal = 0;
     let observerTotal = 0;
@@ -54,6 +101,7 @@ router.get('/signals', async (req, res) => {
 
     if (db) {
       try {
+        await syncOfficialElectionsFromDB();
         // 1. Calculate live polling stats from official_elections (USE CACHE)
         officialElectionsCache.forEach(d => {
           const rVotes = Object.values(d.residentVotes || {}).reduce((a, b) => a + b, 0);
@@ -65,6 +113,7 @@ router.get('/signals', async (req, res) => {
 
         // 2. Fetch recent vote activity from votes collection (USE LIMIT)
         const snapVotes = await getDocs(query(collection(db, 'votes'), orderBy('votedAt', 'desc'), limit(5)));
+        recordDbRead('votes', snapVotes.docs.length || 1, 'GET /api/polls/signals');
         recentActivity = snapVotes.docs.map(docSnap => {
           const v = docSnap.data();
           const voterType = v.isResident !== false ? 'Verified Resident' : 'Observer';
@@ -79,12 +128,13 @@ router.get('/signals', async (req, res) => {
           return `• ${voterType} from ${loc} voted ${timeAgo}`;
         });
 
-        // 3. Calculate most discussed constituencies from posts (USE LIMIT)
-        const snapPosts = await getDocs(query(collection(db, 'posts'), limit(100)));
-        snapPosts.docs.forEach(docSnap => {
-          const p = docSnap.data();
+        // 3. Reuse cached posts in memory (saves up to 100 Firestore reads per call!)
+        const cachedPosts = getCachedPosts();
+        const postsSource = cachedPosts.length > 0
+          ? cachedPosts
+          : (await getDocs(query(collection(db, 'posts'), limit(100)))).docs.map(d => d.data());
+        postsSource.forEach(p => {
           if (p.topicTag) hashtags.add(`#${p.topicTag.replace(/^#/, '')}`);
-          
           if (p.targetLeaderName) {
             const constiName = p.targetLeaderName.replace(/ *\([^)]*\) */g, "");
             constituencyCounts[constiName] = (constituencyCounts[constiName] || 0) + 1;
@@ -107,7 +157,7 @@ router.get('/signals', async (req, res) => {
       .sort((a, b) => b.count - a.count)
       .slice(0, 3);
 
-    res.json({
+    signalsCache = {
       pollingStats: {
         totalVotes: grandTotal,
         residentVoters: resCount,
@@ -118,7 +168,9 @@ router.get('/signals', async (req, res) => {
       recentActivity,
       discussedConstituencies: topConstituencies,
       trendingHashtags: Array.from(hashtags).slice(0, 6)
-    });
+    };
+    signalsFetchedAt = Date.now();
+    res.json(signalsCache);
   } catch (err) {
     res.json({
       pollingStats: { totalVotes: 0, residentVoters: 0, residentPct: 0, observerVoters: 0, observerPct: 0 },
@@ -180,19 +232,21 @@ router.get('/official', async (req, res) => {
   }
 });
 
-// GET /api/polls/official/:id
+// GET /api/polls/official/:id (serves from TTL cache first)
 router.get('/official/:id', async (req, res) => {
   const id = req.params.id;
   try {
+    await syncOfficialElectionsFromDB();
+    const cached = officialElectionsCache.find(e => e.id === id);
+    if (cached) return res.json(cached);
+
     if (db) {
       const snap = await getDoc(doc(db, 'official_elections', id));
       if (snap.exists()) {
         return res.json({ id: snap.id, ...snap.data() });
       }
     }
-    const election = officialElectionsCache.find(e => e.id === id);
-    if (!election) return res.status(404).json({ error: 'Election poll not found' });
-    res.json(election);
+    return res.status(404).json({ error: 'Election poll not found' });
   } catch (e) {
     const election = officialElectionsCache.find(e => e.id === id);
     if (!election) return res.status(404).json({ error: 'Election poll not found' });
@@ -249,6 +303,7 @@ router.post('/official/vote', verifyAuthToken, async (req, res) => {
 
       // Persist updated election counts to Firestore DB
       await setDoc(electionRef, updatedElection, { merge: true });
+      recordDbWrite('official_elections', 1, 'POST /api/polls/official/vote');
 
       // Save user vote record to Firestore DB
       const voteRef = doc(db, 'votes', voteKey);
@@ -261,9 +316,13 @@ router.post('/official/vote', verifyAuthToken, async (req, res) => {
         constituency: constituency || 'Nagpur South West',
         votedAt: new Date().toISOString()
       });
+      recordDbWrite('votes', 1, 'POST /api/polls/official/vote');
 
       console.log(`🔥 Firestore DB: Vote successfully persisted for election [${electionId}] by user [${userId}] (Resident: ${isResident})`);
       userVotesMap.set(voteKey, candidateId);
+      const cachedIdx = officialElectionsCache.findIndex(e => e.id === electionId);
+      if (cachedIdx >= 0) officialElectionsCache[cachedIdx] = updatedElection;
+      signalsFetchedAt = 0;
 
       return res.json({
         success: true,
@@ -366,16 +425,9 @@ router.delete('/official/:id', verifyAuthToken, requireAdmin, async (req, res) =
 // COMMUNITY MINI ISSUE POLLS ENDPOINTS
 // ==========================================
 
-// GET /api/polls/community
+// GET /api/polls/community - Temporarily paused (0 Firestore reads)
 router.get('/community', async (req, res) => {
-  try {
-    if (db) {
-      await syncCommunityPollsFromDB();
-    }
-    res.json(communityPollsCache);
-  } catch (error) {
-    res.json(communityPollsCache);
-  }
+  res.json([]);
 });
 
 // POST /api/polls/community - Create Community Mini Issue Poll (supports anonymous citizens)
@@ -479,6 +531,8 @@ router.post('/community/:id/vote', verifyAuthToken, async (req, res) => {
 
         console.log(`🔥 Firestore DB: Community poll vote recorded in DB [Poll: ${pollId}, User: ${userId}, Option: ${optionId}]`);
         userVotesMap.set(voteKey, optionId);
+        const cIdx = communityPollsCache.findIndex(p => p.id === pollId);
+        if (cIdx >= 0) communityPollsCache[cIdx] = updatedPoll;
 
         return res.json({ success: true, poll: updatedPoll });
       }

@@ -1,0 +1,208 @@
+{
+  "ranAt": "2026-12-28T09:42:10.519Z",
+  "dryRun": false,
+  "writeFirestore": false,
+  "states": [
+    {
+      "state": "Uttar Pradesh",
+      "stateSlug": "uttar-pradesh",
+      "canonicalSeats": 403,
+      "relevantHeadlines": 14,
+      "inspected": 5,
+      "fetched": 4,
+      "skippedUnchanged": 0,
+      "extracted": 27,
+      "matched": 24,
+      "unmatched": 3,
+      "errors": [
+        "Fetch failed (403): UP Assembly Elections 2027: BSP releases fourth list, names candidates for eight reserved seats"
+      ],
+      "headlines": [
+        {
+          "title": "BSP releases fifth list of candidates for 15 Uttar Pradesh Assembly seats | Hindustan Times",
+          "pubDate": "5 hours ago",
+          "link": "https://www.hindustantimes.com/cities/lucknow-news/bsp-releases-fifth-list-of-candidates-for-15-uttar-pradesh-assembly-seats-101798433848114.html"
+        },
+        {
+          "title": "BSP releases third list of 20 candidates for 2027 UP Assembly polls",
+          "pubDate": "1 week ago",
+          "link": "https://www.business-standard.com/politics/bsp-releases-third-list-of-20-candidates-for-2027-up-assembly-polls-126121800319_1.html"
+        },
+        {
+          "title": "UP Assembly Elections 2027: BSP releases third list of 20 candidates, announces 70 names in three days",
+          "pubDate": "1 week ago",
+          "link": "https://m.economictimes.com/news/elections/assembly-elections/uttar-pradesh/up-assembly-elections-2027-bsp-releases-third-list-of-20-candidates-announces-70-names-in-three-days/articleshow/136843112.cms"
+        },
+        {
+          "title": "Uttar Pradesh elections 2027: BSP releases first list of 25 candidates, constituency in-charges",
+          "pubDate": "2 weeks ago",
+          "link": "https://www.thehindu.com/news/national/uttar-pradesh/uttar-pradesh-elections-2027-bsp-releases-first-list-of-25-candidates-constituency-in-charges/article71821455.ece"
+        },
+        {
+          "title": "UP Assembly Elections 2027: BSP releases fourth list, names candidates for eight reserved seats",
+          "pubDate": "1 week ago",
+          "link": "https://www.thestatesman.com/uttar-pradesh/up-assembly-elections-2027-bsp-releases-fourth-candidate-list-total-reaches-86-1503676240.html"
+        }
+      ]
+    },
+    {
+      "state": "Punjab",
+      "stateSlug": "punjab",
+      "canonicalSeats": 117,
+      "relevantHeadlines": 15,
+      "inspected": 5,
+      "fetched": 5,
+      "skippedUnchanged": 0,
+      "extracted": 143,
+      "matched": 141,
+      "unmatched": 2,
+      "errors": [],
+      "headlines": [
+        {
+          "title": "Congress releases first list of 51 candidates for Punjab Assembly polls",
+          "pubDate": "2 days ago",
+          "link": "https://www.thehindu.com/news/national/punjab/congress-releases-first-list-of-51-candidates-for-punjab-assembly-polls/article71857206.ece"
+        },
+        {
+          "title": "2027 Punjab polls: Congress releases first list of 51 candidates, retains 12 sitting MLAs",
+          "pubDate": "2 days ago",
+          "link": "https://www.newindianexpress.com/states/punjab/2026/Dec/25/2027-punjab-polls-congress-releases-first-list-of-51-candidates-retains-12-sitting-mlas"
+        },
+        {
+          "title": "Punjab elections 2027: Congress releases first list of candidates; Sukhpal Singh Khaira, Malvika Sood amon",
+          "pubDate": "2 days ago",
+          "link": "https://m.economictimes.com/news/elections/assembly-elections/punjab/punjab-elections-2027-congress-releases-first-list-of-candidates-sukhpal-singh-khaira-malvika-sood-among-51-nominees/articleshow/137044416.cms"
+        },
+        {
+          "title": "Congress announces first list of 51 candidates for Punjab Assembly election 2027 | India News",
+          "pubDate": "2 days ago",
+          "link": "https://www.hindustantimes.com/india-news/congress-announces-first-list-of-51-candidates-for-punjab-assembly-election-2027-101798212826694.html"
+        },
+        {
+          "title": "Congress announces first list of 51 candidates for 2027 Punjab Assembly elections; Sonu Sood's sister gets Mog",
+          "pubDate": "2 days ago",
+          "link": "https://www.cnbctv18.com/india/politics/congress-first-list-51-candidates-punjab-assembly-elections-2027-20060837.htm"
+        }
+      ]
+    },
+    {
+      "state": "Uttarakhand",
+      "stateSlug": "uttarakhand",
+      "canonicalSeats": 70,
+      "relevantHeadlines": 5,
+      "inspected": 5,
+      "fetched": 5,
+      "skippedUnchanged": 0,
+      "extracted": 0,
+      "matched": 0,
+      "unmatched": 0,
+      "errors": [],
+      "headlines": [
+        {
+          "title": "UKD names 16 candidates for 2027 assembly polls including Kashi Singh Airi",
+          "pubDate": "2 Nov 2026",
+          "link": "https://garhwalpost.in/ukd-names-16-candidates-for-2027-assembly-polls-including-kashi-singh-airi/"
+        },
+        {
+          "title": "BJP’s 8 Rajya Sabha candidates in UP signal caste, regional balancing ahead of Battle 2027",
+          "pubDate": "5 Oct 2026",
+          "link": "https://www.newindianexpress.com/india/2026/Oct/05/bjps-8-rajya-sabha-candidates-in-up-signal-caste-regional-balancing-ahead-of-battle-2027"
+        },
+        {
+          "title": "विधानसभा चुनाव 2027, भाजपा का रायशुमारी अभियान जारी: 63 सीटों फीडबैक पूरा, 70 सीटों के लिए 210 नाम जाएंगे द...",
+          "pubDate": "1 day ago",
+          "link": "https://www.bhaskar.com/local/uttarakhand/dehradun/news/uttarakhand-bjp-assembly-election-candidate-selection-list-update-140034660.html"
+        },
+        {
+          "title": "Over 1,000 BJP, 700 Congress aspire for Uttarakhand 2027 tickets",
+          "pubDate": "6 days ago",
+          "link": "https://thenewsmill.com/2026/12/over-1000-bjp-700-congress-aspire-for-uttarakhand-2027-tickets/"
+        },
+        {
+          "title": "70 seats, over 1,250 ticket seekers: BJP, Congress face a problem of plenty ahead of Uttarakhand polls...",
+          "pubDate": "2 weeks ago",
+          "link": "https://www.moneycontrol.com/news/india/70-seats-over-1-250-ticket-seekers-bjp-congress-face-a-problem-of-plenty-ahead-of-uttarakhand-polls-2027-14102570.html"
+        }
+      ]
+    },
+    {
+      "state": "Manipur",
+      "stateSlug": "manipur",
+      "canonicalSeats": 60,
+      "relevantHeadlines": 3,
+      "inspected": 3,
+      "fetched": 3,
+      "skippedUnchanged": 0,
+      "extracted": 0,
+      "matched": 0,
+      "unmatched": 0,
+      "errors": [],
+      "headlines": [
+        {
+          "title": "CPI Announces First 10 Seats for Manipur Assembly Election 2027, Targets BJP",
+          "pubDate": "2 weeks ago",
+          "link": "https://www.sentinelassam.com/north-east-india-news/assam-news/cpi-announces-first-10-seats-for-manipur-assembly-election-2027-targets-bjp"
+        },
+        {
+          "title": "Manipur polls: NPP ready for third electoral contest",
+          "pubDate": "3 weeks ago",
+          "link": "https://eastmojo.com/manipur/2026/12/03/manipur-polls-npp-ready-for-third-electoral-contest/"
+        },
+        {
+          "title": "Like BJP in 2017 and 2022, Congress sees rush for tickets ahead of 2027 Manipur Assembly Election",
+          "pubDate": "1 day ago",
+          "link": "https://www.imphaltimes.com/articles/like-bjp-in-2017-and-2022-congress-sees-rush-for-tickets-ahead-of-2027-manipur-assembly-election/"
+        }
+      ]
+    },
+    {
+      "state": "Goa",
+      "stateSlug": "goa",
+      "canonicalSeats": 40,
+      "relevantHeadlines": 12,
+      "inspected": 5,
+      "fetched": 4,
+      "skippedUnchanged": 0,
+      "extracted": 44,
+      "matched": 43,
+      "unmatched": 1,
+      "errors": [
+        "Fetch failed (403): Congress releases first list of 11 candidates for 2027 Goa Assembly polls"
+      ],
+      "headlines": [
+        {
+          "title": "Congress announces first list of 11 candidates for 2027 Goa Assembly polls",
+          "pubDate": "1 day ago",
+          "link": "https://www.thehindu.com/news/national/goa/congress-announces-first-list-of-11-candidates-for-2027-goa-assembly-polls/article71859903.ece"
+        },
+        {
+          "title": "Congress releases first list of 11 candidates for 2027 Goa Assembly polls",
+          "pubDate": "1 day ago",
+          "link": "https://www.aninews.in/news/national/politics/congress-releases-first-list-of-11-candidates-for-2027-goa-assembly-polls20261226202725/"
+        },
+        {
+          "title": "Congress announces first list of 11 candidates for 2027 Goa Assembly elections",
+          "pubDate": "1 day ago",
+          "link": "https://theprint.in/india/congress-announces-first-list-of-11-candidates-for-2027-goa-assembly-elections/3137216/"
+        },
+        {
+          "title": "Congress announces first list of 11 candidates for 2027 Goa Assembly polls",
+          "pubDate": "1 day ago",
+          "link": "https://www.nationalheraldindia.com/politics/congress-announces-first-list-of-11-candidates-for-2027-goa-assembly-polls"
+        },
+        {
+          "title": "Congress Releases First List of 11 Candidates for Goa Assembly Elections 2027",
+          "pubDate": "1 day ago",
+          "link": "https://prudentmedia.in/politics/congress-releases-first-list-of-11-candidates-for-goa-assembly-elections-2027/39519.html"
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "discoveredCandidates": 214,
+    "addedToPending": 103,
+    "updatedConfidence": 111,
+    "totalPendingStored": 103,
+    "firestoreWritten": 0
+  }
+}

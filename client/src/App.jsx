@@ -7,6 +7,7 @@ import RegisterModal from './components/RegisterModal';
 import ErrorBoundary from './components/ErrorBoundary';
 import EntryPulseCard from './components/EntryPulseCard';
 import Home from './pages/Home';
+import { loadPartySymbolsFromDb } from './utils/party_utils';
 
 const lazyRetry = (componentImport) =>
   React.lazy(async () => {
@@ -51,6 +52,10 @@ function AppContent() {
   const [lastSelectedState, setLastSelectedState] = useState('Maharashtra');
   const [lastSelectedYear, setLastSelectedYear] = useState(2024);
   const [openMapOnElections, setOpenMapOnElections] = useState(false);
+
+  useEffect(() => {
+    loadPartySymbolsFromDb();
+  }, []);
 
   useEffect(() => {
     const parseUrlRoute = () => {

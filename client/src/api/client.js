@@ -98,6 +98,9 @@ export const api = {
   getLive2027PulseMeters: () => apiClient.get('/live-2027/pulse-meters').then(r => r.data),
   voteLive2027PulseMeter: (data) => apiClient.post('/live-2027/pulse-meters/vote', data).then(r => r.data),
 
+  // Party Symbols Batch Bundle (stored in Firestore party_symbols_bundles)
+  getPartySymbolsBundle: () => apiClient.get('/party-symbols').then(r => r.data),
+
   // Admin
   getAdminStats: () => apiClient.get('/admin/stats').then(r => r.data),
   getAppConfig: () => apiClient.get('/admin/config').then(r => r.data),

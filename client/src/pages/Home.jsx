@@ -1,6 +1,7 @@
 import { Helmet } from 'react-helmet-async';
 import React, { useState, useEffect } from 'react';
 import { api } from '../api/client';
+import { getCachedBootstrap, loadBootstrapOnce } from '../utils/bootstrapCache';
 import ElectionCarousel2027 from '../components/ElectionCarousel2027';
 import OfficialElectionPoll from '../components/OfficialElectionPoll';
 
@@ -19,16 +20,20 @@ export default function Home({ openRegisterModal }) {
     let isMounted = true;
 
     const loadData = (showLoading = false) => {
+      const cached = getCachedBootstrap();
+      if (cached && Array.isArray(cached.officialElections) && cached.officialElections.length > 0 && showLoading) {
+        setSpotlightPoll(cached.officialElections[0] || null);
+      }
       if (showLoading) setLoading(true);
       Promise.all([
         api.getLeaderPulseLeaderboard({ limit: 5 }).catch(() => ({ leaders: [] })),
-        api.getOfficialElections({ category: 'all' }).catch(() => [])
-      ]).then(([leadersData, pollsData]) => {
+        loadBootstrapOnce()
+      ]).then(([leadersData, boot]) => {
         if (!isMounted) return;
         const lbList = Array.isArray(leadersData) ? leadersData : (leadersData?.leaders || []);
         setFeaturedLeaders(lbList.slice(0, 5));
 
-        const pollsList = Array.isArray(pollsData) ? pollsData : (pollsData?.elections || []);
+        const pollsList = Array.isArray(boot?.officialElections) ? boot.officialElections : [];
         setSpotlightPoll(pollsList[0] || null);
 
         setLoading(false);

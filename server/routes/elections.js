@@ -492,29 +492,7 @@ router.get('/constituency', async (req, res) => {
           }
         } catch {}
       }
-
-      // Year query fallback in Firestore if ID naming differs
-      try {
-        const q = query(collection(db, 'elections_constituencies'), where('year', '==', yearNum));
-        const snap = await withTimeout(getDocs(q), 1500);
-        const targetAlpha = normAlpha(constituency);
-        const stateAlpha = state ? normAlpha(state) : '';
-        let matched = null;
-        snap.forEach(docSnap => {
-          if (matched) return;
-          const d = docSnap.data();
-          const dConstAlpha = normAlpha(d.constituency);
-          const dStateAlpha = normAlpha(d.state);
-          if (dConstAlpha === targetAlpha && (!stateAlpha || dStateAlpha === stateAlpha)) {
-            matched = { id: docSnap.id, ...d };
-          }
-        });
-        if (matched) {
-          const ctxMap = matched.electionType === 'ASSEMBLY' ? getAeStateArchive(sSlug) : getGeArchive();
-          const ctx = buildConstituencyContext(matched, ctxMap, stateCandidates, matched.electionType || (preferAssembly ? 'ASSEMBLY' : 'LOK_SABHA'));
-          return res.json(await attachPulse({ ...matched, ...ctx }));
-        }
-      } catch {}
+      // Year-wide Firestore scan removed to prevent ~543-read spikes on missing seats.
     }
 
     return res.status(404).json({ error: 'Constituency result not found' });

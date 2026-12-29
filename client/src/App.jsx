@@ -7,7 +7,7 @@ import RegisterModal from './components/RegisterModal';
 import ErrorBoundary from './components/ErrorBoundary';
 import EntryPulseCard from './components/EntryPulseCard';
 import Home from './pages/Home';
-import { loadPartySymbolsFromDb } from './utils/party_utils';
+import { loadBootstrapOnce } from './utils/bootstrapCache';
 
 const lazyRetry = (componentImport) =>
   React.lazy(async () => {
@@ -54,7 +54,28 @@ function AppContent() {
   const [openMapOnElections, setOpenMapOnElections] = useState(false);
 
   useEffect(() => {
-    loadPartySymbolsFromDb();
+    // 1. Let the first page finish painting immediately, then load the single
+    //    combined live data packet + lightweight page code in the background.
+    //    (Map files under /maps/* are intentionally NOT prefetched here.)
+    const runBackgroundHydration = () => {
+      loadBootstrapOnce();
+      const saveData = Boolean(navigator?.connection?.saveData);
+      if (!saveData) {
+        import('./pages/Live2027Hub').catch(() => {});
+        import('./pages/Live2027State').catch(() => {});
+        import('./pages/ElectionsHub').catch(() => {});
+        import('./pages/Polls').catch(() => {});
+        import('./pages/KalyanDombivliMunicipal').catch(() => {});
+        import('./pages/ParliamentHub').catch(() => {});
+      }
+    };
+
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(runBackgroundHydration, { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const timer = setTimeout(runBackgroundHydration, 350);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {

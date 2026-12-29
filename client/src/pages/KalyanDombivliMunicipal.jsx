@@ -1,12 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { doc, getDoc } from 'firebase/firestore';
 import ArrowLeft from 'lucide-react/dist/esm/icons/arrow-left';
 import ArrowRight from 'lucide-react/dist/esm/icons/arrow-right';
 import LayoutGrid from 'lucide-react/dist/esm/icons/layout-grid';
 import List from 'lucide-react/dist/esm/icons/list';
 import Search from 'lucide-react/dist/esm/icons/search';
-import { db } from '../firebase';
 import defaultMunicipalData from '../data/municipal_elections_data.json';
 import { getVibrantPartyColor } from '../utils/party_utils';
 import PartyBadge from '../components/PartyBadge';
@@ -44,27 +42,7 @@ export default function KalyanDombivliMunicipal({ onNavigate }) {
   const [partyFilter, setPartyFilter] = useState('ALL');
   const [viewMode] = useState('table');
 
-  useEffect(() => {
-    let active = true;
-    async function syncRemote() {
-      if (kdmcCachedAt > 0 && (Date.now() - kdmcCachedAt) < KDMC_CACHE_TTL_MS) {
-        if (kdmcCachedDoc && active) setKdmc((prev) => ({ ...(prev || {}), ...kdmcCachedDoc }));
-        return;
-      }
-      try {
-        const snap = await getDoc(doc(db, 'municipal_elections', KDMC_ID));
-        kdmcCachedAt = Date.now();
-        if (snap.exists() && active) {
-          kdmcCachedDoc = { id: snap.id, ...snap.data() };
-          setKdmc((prev) => ({ ...(prev || {}), ...kdmcCachedDoc }));
-        }
-      } catch {
-        // Fallback cleanly to bundled JSON
-      }
-    }
-    syncRemote();
-    return () => { active = false; };
-  }, []);
+  // Served directly from bundled municipal_elections_data.json (0 Firestore reads).
 
   const go = (path) => {
     if (typeof onNavigate === 'function') {

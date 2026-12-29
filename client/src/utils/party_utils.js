@@ -1,59 +1,12 @@
 import partySymbolsMap from '../data/party_symbols_map.json';
 
-const SYMBOLS_CACHE_KEY = 'opinar_party_symbols_bundle_v1';
-let remoteSymbolsMap = null;
-let remoteSymbolsInFlight = null;
-
-// Hydrate from localStorage synchronously so cached browsers render DB data URIs immediately
-if (typeof window !== 'undefined') {
-  try {
-    const saved = localStorage.getItem(SYMBOLS_CACHE_KEY);
-    if (saved) {
-      const parsed = JSON.parse(saved);
-      if (parsed?.symbols && typeof parsed.symbols === 'object') {
-        remoteSymbolsMap = parsed.symbols;
-      }
-    }
-  } catch {
-    // ignore storage restrictions
-  }
-}
-
+// Party logos are served straight from website static files (/party-symbols/*)
+// so they cost 0 Firebase reads and load instantaneously on first paint.
 export function loadPartySymbolsFromDb() {
-  if (remoteSymbolsMap) return Promise.resolve(remoteSymbolsMap);
-  if (remoteSymbolsInFlight) return remoteSymbolsInFlight;
-
-  remoteSymbolsInFlight = fetch('/api/party-symbols')
-    .then((res) => (res.ok ? res.json() : null))
-    .then((payload) => {
-      if (payload?.symbols && typeof payload.symbols === 'object' && Object.keys(payload.symbols).length > 0) {
-        remoteSymbolsMap = payload.symbols;
-        try {
-          localStorage.setItem(SYMBOLS_CACHE_KEY, JSON.stringify({
-            version: payload.version || 'v1',
-            symbols: payload.symbols
-          }));
-        } catch {
-          // ignore quota errors on strict browsers; keep in-memory cache
-        }
-      }
-      return remoteSymbolsMap;
-    })
-    .catch(() => null)
-    .finally(() => {
-      remoteSymbolsInFlight = null;
-    });
-
-  return remoteSymbolsInFlight;
+  return Promise.resolve(partySymbolsMap);
 }
 
-const resolveSymbolUrl = (localUrl) => {
-  if (!localUrl) return null;
-  if (remoteSymbolsMap && remoteSymbolsMap[localUrl]) {
-    return remoteSymbolsMap[localUrl];
-  }
-  return localUrl;
-};
+const resolveSymbolUrl = (localUrl) => localUrl || null;
 
 /* Distinguished Broadsheet Monochrome Ink & Greyscale Ramp */
 export const PARTY_COLORS = {

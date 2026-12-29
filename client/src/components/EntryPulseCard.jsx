@@ -3,6 +3,7 @@ import X from 'lucide-react/dist/esm/icons/x';
 import { ELECTIONS_2027 } from '../data/elections2027';
 import { getPartyFlag } from '../utils/party_utils';
 import { api } from '../api/client';
+import { getCachedBootstrap, loadBootstrapOnce, updateBootstrapMeters } from '../utils/bootstrapCache';
 
 const STORAGE_KEY = 'opinar_entry_pulse_v1';
 const VARIANT_KEY = 'opinar_entry_pulse_variant';
@@ -101,10 +102,14 @@ export default function EntryPulseCard() {
   useEffect(() => {
     if (!mounted) return;
     let active = true;
-    api.getLive2027PulseMeters()
-      .then((res) => {
+    const cachedMeter = getCachedBootstrap()?.live2027Meters?.[pollKey];
+    if (cachedMeter && typeof cachedMeter === 'object') {
+      setMeter(cachedMeter);
+    }
+    loadBootstrapOnce()
+      .then((boot) => {
         if (!active) return;
-        const serverMeter = res?.meters?.[pollKey];
+        const serverMeter = boot?.live2027Meters?.[pollKey];
         if (serverMeter && typeof serverMeter === 'object') {
           setMeter(serverMeter);
         }
@@ -188,7 +193,7 @@ export default function EntryPulseCard() {
       dismissedAt: new Date().toISOString()
     });
 
-    // Persist to Firestore via /api/live-2027/pulse-meters/vote
+    // Persist to Firestore via /api/live-2027/pulse-meters/vote (1 vote forever per browser)
     api.voteLive2027PulseMeter({
       pollKey,
       side,
@@ -199,6 +204,7 @@ export default function EntryPulseCard() {
         if (serverMeter && typeof serverMeter === 'object' && serverMeter.total > 0) {
           setMeter(serverMeter);
           setTargetAngle(Math.round((serverMeter.needleValue / 100) * 85));
+          updateBootstrapMeters(pollKey, serverMeter);
         }
       })
       .catch(() => {
@@ -290,39 +296,47 @@ export default function EntryPulseCard() {
 
           {/* CENTER SEMICIRCULAR PULSE GAUGE */}
           <div className="entry-pulse-meter">
-            <svg viewBox="0 0 240 146" className="entry-pulse-svg" aria-hidden="true">
+            <svg viewBox="0 0 240 156" className="entry-pulse-svg" aria-hidden="true">
               <path
                 d="M 24 120 A 96 96 0 0 1 216 120"
                 fill="none"
-                stroke="#DCD7CC"
+                stroke={choice ? '#DCD7CC' : '#E7E3DA'}
                 strokeWidth="14"
                 strokeLinecap="round"
               />
-              <line x1="24" y1="120" x2="38" y2="120" stroke="#9A9488" strokeWidth="1.5" />
-              <line x1="52.1" y1="52.1" x2="62.0" y2="62.0" stroke="#9A9488" strokeWidth="1.5" />
-              <line x1="120" y1="14" x2="120" y2="32" stroke="#111111" strokeWidth="2.2" />
-              <line x1="187.9" y1="52.1" x2="178.0" y2="62.0" stroke="#9A9488" strokeWidth="1.5" />
-              <line x1="216" y1="120" x2="202" y2="120" stroke="#9A9488" strokeWidth="1.5" />
+              <line x1="24" y1="120" x2="38" y2="120" stroke="#9A9488" strokeWidth="1.5" opacity={choice ? 1 : 0.45} />
+              <line x1="52.1" y1="52.1" x2="62.0" y2="62.0" stroke="#9A9488" strokeWidth="1.5" opacity={choice ? 1 : 0.45} />
+              <line x1="120" y1="14" x2="120" y2="32" stroke="#111111" strokeWidth="2.2" opacity={choice ? 1 : 0.4} />
+              <line x1="187.9" y1="52.1" x2="178.0" y2="62.0" stroke="#9A9488" strokeWidth="1.5" opacity={choice ? 1 : 0.45} />
+              <line x1="216" y1="120" x2="202" y2="120" stroke="#9A9488" strokeWidth="1.5" opacity={choice ? 1 : 0.45} />
+
+              {/* Subtle Scale Reference Marks around the arc */}
+              <text x="120" y="9" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="8" fontWeight="600" fill="#737373" opacity={choice ? 1 : 0.45}>50%</text>
+              <text x="41" y="45" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="7.5" fontWeight="600" fill="#9A9488" opacity={choice ? 1 : 0.45}>75%</text>
+              <text x="199" y="45" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="7.5" fontWeight="600" fill="#9A9488" opacity={choice ? 1 : 0.45}>75%</text>
+              <text x="9" y="121" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="6.5" fontWeight="600" fill="#9A9488" opacity={choice ? 1 : 0.45}>100</text>
+              <text x="231" y="121" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="6.5" fontWeight="600" fill="#9A9488" opacity={choice ? 1 : 0.45}>100</text>
 
               <g
                 style={{
                   transform: `rotate(${needleAngle}deg)`,
                   transformOrigin: '120px 120px',
+                  opacity: choice ? 1 : 0.38,
                   transition: choice
-                    ? 'transform 900ms cubic-bezier(0.22, 1.35, 0.36, 1)'
-                    : 'transform 260ms ease-out'
+                    ? 'transform 900ms cubic-bezier(0.22, 1.35, 0.36, 1), opacity 240ms ease'
+                    : 'transform 260ms ease-out, opacity 240ms ease'
                 }}
               >
-                <polygon points="114,120 126,120 120,26" fill="#DC2626" />
-                <circle cx="120" cy="120" r="10.5" fill="#111111" />
-                <circle cx="120" cy="120" r="4.2" fill="#DC2626" />
+                <polygon points="114,120 126,120 120,26" fill={choice ? '#DC2626' : '#7A756B'} />
+                <circle cx="120" cy="120" r="10.5" fill={choice ? '#111111' : '#7A756B'} />
+                <circle cx="120" cy="120" r="4.2" fill={choice ? '#DC2626' : '#E7E3DA'} />
               </g>
 
-              {choice && (
+              {choice ? (
                 <>
                   <text
                     x="31"
-                    y="141"
+                    y="145"
                     textAnchor="middle"
                     fontFamily="var(--font-mono)"
                     fontSize="11.5"
@@ -331,9 +345,22 @@ export default function EntryPulseCard() {
                   >
                     {`${displayLeftPct}%`}
                   </text>
+                  {typeof meter?.total === 'number' && meter.total > 0 && (
+                    <text
+                      x="120"
+                      y="146"
+                      textAnchor="middle"
+                      fontFamily="var(--font-mono)"
+                      fontSize="9"
+                      fontWeight="700"
+                      fill="#525252"
+                    >
+                      {`${meter.total.toLocaleString()} ${meter.total === 1 ? 'vote' : 'votes'}`}
+                    </text>
+                  )}
                   <text
                     x="209"
-                    y="141"
+                    y="145"
                     textAnchor="middle"
                     fontFamily="var(--font-mono)"
                     fontSize="11.5"
@@ -343,6 +370,21 @@ export default function EntryPulseCard() {
                     {`${displayRightPct}%`}
                   </text>
                 </>
+              ) : (
+                <text
+                  x="120"
+                  y="146"
+                  textAnchor="middle"
+                  fontFamily="var(--font-mono)"
+                  fontSize="9.5"
+                  fontWeight="700"
+                  fill="#737373"
+                  letterSpacing="0.4"
+                >
+                  {typeof meter?.total === 'number' && meter.total > 0
+                    ? `Vote to unlock · ${meter.total.toLocaleString()} voted`
+                    : 'Vote to see pulse'}
+                </text>
               )}
             </svg>
           </div>

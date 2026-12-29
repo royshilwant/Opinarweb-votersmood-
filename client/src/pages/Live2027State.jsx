@@ -7,8 +7,8 @@ import { api } from '../api/client';
 import { getVibrantPartyColor } from '../utils/party_utils';
 import PartyBadge from '../components/PartyBadge';
 import RedSentimentMeter from '../components/RedSentimentMeter';
-import { ELECTIONS_2027 } from '../data/elections2027';
-import { getCachedBootstrap, loadBootstrapOnce, updateBootstrapMeters } from '../utils/bootstrapCache';
+import { DEFAULT_2027_BASELINES, ELECTIONS_2027 } from '../data/elections2027';
+import { getCachedBootstrap, hydrateBootstrapMeters, updateBootstrapMeters } from '../utils/bootstrapCache';
 
 function getVoterToken() {
   try {
@@ -29,13 +29,17 @@ function buildLocalMeter(leftVotes, rightVotes) {
   const total = left + right;
   const leftPct = total > 0 ? Math.round((left / total) * 100) : 50;
   const rightPct = total > 0 ? 100 - leftPct : 50;
-  const needleValue = total > 0 ? Math.round(((right - left) / total) * 85) : 0;
+  const diffRatio = total > 0 ? (right - left) / total : 0;
+  const needleValue = total > 0
+    ? Math.max(-100, Math.min(100, Math.round(diffRatio * 240)))
+    : 0;
   return { left, right, total, leftPct, rightPct, needleValue };
 }
 
 export default function Live2027State({ stateSlug, onBack, onSelectConstituency }) {
   const [stateInfo, setStateInfo] = useState(null);
   const [seats, setSeats] = useState([]);
+  const [, setLeaderboard] = useState(null);
   const [loading, setLoading] = useState(true);
   const [selectedDistrict, setSelectedDistrict] = useState('All');
   const [districtSearch, setDistrictSearch] = useState('');
@@ -64,17 +68,6 @@ export default function Live2027State({ stateSlug, onBack, onSelectConstituency 
       if (active && m && typeof m === 'object') setPulseMeters(m);
     };
     window.addEventListener('opinar-bootstrap-loaded', onBootstrap);
-
-    loadBootstrapOnce()
-      .then((boot) => {
-        if (!active) return;
-        if (boot?.live2027Meters && typeof boot.live2027Meters === 'object') {
-          setPulseMeters(boot.live2027Meters);
-        }
-      })
-      .catch(() => {
-        // Fallback to localStorage only
-      });
     return () => {
       active = false;
       window.removeEventListener('opinar-bootstrap-loaded', onBootstrap);
@@ -88,16 +81,23 @@ export default function Live2027State({ stateSlug, onBack, onSelectConstituency 
     setFilterMode('ALL');
     setSearchQuery('');
 
-    api.getLive2027State(stateSlug)
+    api.getLiveState(stateSlug, 5)
       .then((res) => {
         if (!active) return;
-        setStateInfo(res?.state || null);
-        setSeats(Array.isArray(res?.seats) ? res.seats : []);
+        const { state: stateData, leaderboard, meters } = res || {};
+        setStateInfo(stateData?.state || null);
+        setSeats(Array.isArray(stateData?.seats) ? stateData.seats : []);
+        setLeaderboard(leaderboard || null);
+        if (meters && typeof meters === 'object') {
+          setPulseMeters(meters);
+          hydrateBootstrapMeters(meters);
+        }
       })
       .catch(() => {
         if (!active) return;
         setStateInfo(null);
         setSeats([]);
+        setLeaderboard(null);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -148,10 +148,11 @@ export default function Live2027State({ stateSlug, onBack, onSelectConstituency 
     }
 
     setPulseMeters((prev) => {
-      const curr = prev[pollKey] || { left: 0, right: 0 };
+      const baseline = DEFAULT_2027_BASELINES[pollKey] || { left: 5200, right: 3500 };
+      const curr = prev[pollKey] || baseline;
       const next = buildLocalMeter(
-        (Number(curr.left) || 0) + (side === 'left' ? 1 : 0),
-        (Number(curr.right) || 0) + (side === 'right' ? 1 : 0)
+        Math.max(baseline.left, Number(curr.left) || 0) + (side === 'left' ? 1 : 0),
+        Math.max(baseline.right, Number(curr.right) || 0) + (side === 'right' ? 1 : 0)
       );
       return { ...prev, [pollKey]: next };
     });

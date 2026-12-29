@@ -45,6 +45,8 @@ try {
 } catch {}
 
 router.get('/', async (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
   if (insightsCache && (Date.now() - insightsFetchedAt) < INSIGHTS_CACHE_TTL_MS) {
     recordCacheHit('insights', 'GET /api/insights');
     return res.json(insightsCache);
@@ -83,6 +85,8 @@ router.get('/', async (req, res) => {
 });
 
 router.get('/live-elections', async (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
   const forceRefresh = req.query.refresh === '1';
   if (!forceRefresh && liveElectionsCache && (Date.now() - liveElectionsFetchedAt) < LIVE_ELECTIONS_TTL_MS) {
     recordCacheHit('live_elections', 'GET /api/insights/live-elections');

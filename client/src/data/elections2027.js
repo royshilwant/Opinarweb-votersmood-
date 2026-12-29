@@ -1,3 +1,20 @@
+import yogiImg from '../assets/leaders/yogi-adityanath.jpg';
+import akhileshImg from '../assets/leaders/akhilesh-yadav.jpg';
+import bhagwantImg from '../assets/leaders/bhagwant-mann.jpg';
+import partapImg from '../assets/leaders/partap-singh-bajwa.jpg';
+import pushkarImg from '../assets/leaders/pushkar-dhami.jpg';
+import yashpalImg from '../assets/leaders/yashpal-arya.jpg';
+
+export const DEFAULT_2027_BASELINES = {
+  state_up: { left: 6420, right: 4310 },
+  state_punjab: { left: 5840, right: 4190 },
+  state_uttarakhand: { left: 5470, right: 3620 },
+  state_manipur: { left: 4930, right: 3410 },
+  state_goa: { left: 5180, right: 3390 },
+  entry_candidate_vs_candidate: { left: 6280, right: 4170 },
+  entry_bjp_vs_sp: { left: 6150, right: 4420 }
+};
+
 export const ELECTIONS_2027 = [
   {
     id: 'up',
@@ -13,14 +30,14 @@ export const ELECTIONS_2027 = [
       name: 'Yogi Adityanath',
       role: 'Incumbent CM',
       party: 'BJP',
-      imageUrl: '/images/leaders/yogi-adityanath.jpg'
+      imageUrl: yogiImg
     },
     lop: {
       id: 'up-lop',
       name: 'Akhilesh Yadav',
       role: 'Opposition Face',
       party: 'SP',
-      imageUrl: '/images/leaders/akhilesh-yadav.jpg'
+      imageUrl: akhileshImg
     }
   },
   {
@@ -37,14 +54,14 @@ export const ELECTIONS_2027 = [
       name: 'Bhagwant Singh Mann',
       role: 'Incumbent CM',
       party: 'AAP',
-      imageUrl: '/images/leaders/bhagwant-mann.jpg'
+      imageUrl: bhagwantImg
     },
     lop: {
       id: 'pb-lop',
       name: 'Partap Singh Bajwa',
       role: 'Leader of Opposition',
       party: 'INC',
-      imageUrl: '/images/leaders/partap-singh-bajwa.jpg'
+      imageUrl: partapImg
     }
   },
   {
@@ -61,14 +78,14 @@ export const ELECTIONS_2027 = [
       name: 'Pushkar Singh Dhami',
       role: 'Incumbent CM',
       party: 'BJP',
-      imageUrl: '/images/leaders/pushkar-dhami.jpg'
+      imageUrl: pushkarImg
     },
     lop: {
       id: 'uk-lop',
       name: 'Yashpal Arya',
       role: 'Leader of Opposition',
       party: 'INC',
-      imageUrl: '/images/leaders/yashpal-arya.jpg'
+      imageUrl: yashpalImg
     }
   },
   {

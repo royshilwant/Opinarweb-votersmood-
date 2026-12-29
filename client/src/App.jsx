@@ -7,76 +7,119 @@ import RegisterModal from './components/RegisterModal';
 import ErrorBoundary from './components/ErrorBoundary';
 import EntryPulseCard from './components/EntryPulseCard';
 import Home from './pages/Home';
-import { loadBootstrapOnce } from './utils/bootstrapCache';
-
-const lazyRetry = (componentImport) =>
-  React.lazy(async () => {
-    const refreshedKey = 'opinar_chunk_retry_' + window.location.pathname;
-    try {
-      return await componentImport();
-    } catch (error) {
-      if (!sessionStorage.getItem(refreshedKey)) {
-        sessionStorage.setItem(refreshedKey, 'true');
-        window.location.reload();
-        return { default: () => null };
-      }
-      throw error;
-    }
-  });
-
-const Polls = lazyRetry(() => import('./pages/Polls'));
-const Leaders = lazyRetry(() => import('./pages/Leaders'));
-const LeaderDetail = lazyRetry(() => import('./pages/LeaderDetail'));
-const Admin = lazyRetry(() => import('./pages/Admin'));
-const ElectionsHub = lazyRetry(() => import('./pages/ElectionsHub'));
-const ElectionYearDetail = lazyRetry(() => import('./pages/ElectionYearDetail'));
-const ConstituencyResult = lazyRetry(() => import('./pages/ConstituencyResult'));
-const ByElectionDetail = lazyRetry(() => import('./pages/ByElectionDetail'));
-const ParliamentHub = lazyRetry(() => import('./pages/ParliamentHub'));
-const PrivacyPolicy = lazyRetry(() => import('./pages/PrivacyPolicy'));
-const Live2027Hub = lazyRetry(() => import('./pages/Live2027Hub'));
-const Live2027State = lazyRetry(() => import('./pages/Live2027State'));
-const Live2027Constituency = lazyRetry(() => import('./pages/Live2027Constituency'));
-const KalyanDombivliMunicipal = lazyRetry(() => import('./pages/KalyanDombivliMunicipal'));
+import Polls from './pages/Polls';
+import Leaders from './pages/Leaders';
+import LeaderDetail from './pages/LeaderDetail';
+import Admin from './pages/Admin';
+import ElectionsHub from './pages/ElectionsHub';
+import ElectionYearDetail from './pages/ElectionYearDetail';
+import ConstituencyResult from './pages/ConstituencyResult';
+import ByElectionDetail from './pages/ByElectionDetail';
+import ParliamentHub from './pages/ParliamentHub';
+import PrivacyPolicy from './pages/PrivacyPolicy';
+import Live2027Hub from './pages/Live2027Hub';
+import Live2027State from './pages/Live2027State';
+import Live2027Constituency from './pages/Live2027Constituency';
+import KalyanDombivliMunicipal from './pages/KalyanDombivliMunicipal';
 
 const KNOWN_TABS = ['discussions', 'polls', 'directory', 'parliament', 'trending', 'admin', 'elections', 'election', 'by-elections', 'privacy-policy', 'live-2027'];
 
+function resolveInitialRoute() {
+  const defaults = {
+    activeTab: 'discussions',
+    selectedLeaderSlug: null,
+    selectedElection: null,
+    selectedByElection: null,
+    selectedLive2027: null,
+    electionCategory: 'LOK_SABHA',
+    lastSelectedState: 'Maharashtra',
+    lastSelectedYear: 2024,
+    openMapOnElections: false
+  };
+  if (typeof window === 'undefined') return defaults;
+  const path = window.location.pathname.replace(/^\/+/, '').trim();
+  if (!path || path === 'discussions') return defaults;
+  if (path === 'live-2027' || path.startsWith('live-2027/')) {
+    const parts = path.split('/').filter(Boolean);
+    const stateSlug = parts[1] || null;
+    const constituencySlug = parts[2] || null;
+    if (stateSlug && constituencySlug) {
+      return { ...defaults, activeTab: 'live-2027-constituency', selectedLive2027: { stateSlug, constituencySlug } };
+    }
+    if (stateSlug) {
+      return { ...defaults, activeTab: 'live-2027-state', selectedLive2027: { stateSlug } };
+    }
+    return { ...defaults, activeTab: 'live-2027' };
+  }
+  if (path === 'privacy-policy' || path.startsWith('privacy-policy/')) {
+    return { ...defaults, activeTab: 'privacy-policy' };
+  }
+  if (path.startsWith('directory/')) {
+    return { ...defaults, activeTab: 'leader-detail', selectedLeaderSlug: path.split('directory/')[1] };
+  }
+  if (path.startsWith('elections/lok-sabha/') || path.startsWith('election/lok-sabha/') || path.startsWith('elections/state/') || path.startsWith('election/state/')) {
+    const parts = path.split('/');
+    if (parts[1] === 'lok-sabha') {
+      const year = parts[2];
+      const stateSlug = parts[3];
+      const constituencySlug = parts[4];
+      if (constituencySlug) return { ...defaults, electionCategory: 'LOK_SABHA', activeTab: 'constituency-result', selectedElection: { year, stateSlug, constituencySlug, isLS: true } };
+      if (year) return { ...defaults, electionCategory: 'LOK_SABHA', activeTab: 'election-year-detail', selectedElection: { year, isLS: true } };
+    } else if (parts[1] === 'state') {
+      const stateSlug = parts[2];
+      const year = parts[3];
+      const constituencySlug = parts[4];
+      const state = stateSlug ? stateSlug.replace(/-/g, ' ').replace(/\b\w/g, (l) => l.toUpperCase()) : null;
+      const base = { ...defaults, electionCategory: 'ASSEMBLY', lastSelectedState: state || 'Maharashtra', lastSelectedYear: year ? parseInt(year, 10) : 2024 };
+      if (constituencySlug) return { ...base, activeTab: 'constituency-result', selectedElection: { year, stateSlug, constituencySlug, state, isLS: false } };
+      if (year) return { ...base, activeTab: 'election-year-detail', selectedElection: { year, stateSlug, state, isLS: false } };
+      return { ...base, activeTab: 'elections' };
+    }
+  }
+  if (path.startsWith('by-elections/') || path.startsWith('elections/by-elections/')) {
+    const clean = path.replace(/^elections\//, '');
+    const parts = clean.split('/');
+    if (parts[1] && parts[2]) return { ...defaults, activeTab: 'by-election-detail', selectedByElection: { stateSlug: parts[1], constituencySlug: parts[2] } };
+    return { ...defaults, activeTab: 'elections', electionCategory: 'BY_ELECTION' };
+  }
+  if (['elections/municipal/kalyan-dombivli', 'election/municipal/kalyan-dombivli', 'elections/municipal/kdmc', 'election/municipal/kdmc', 'kalyan-dombivli'].includes(path)) {
+    return { ...defaults, activeTab: 'kdmc-municipal', electionCategory: 'MUNICIPAL' };
+  }
+  if ([
+    'elections', 'election', 'election/lok-sabha', 'election/state', 'election/by-elections', 'election/municipal',
+    'elections/lok-sabha', 'elections/state', 'elections/by-elections', 'elections/municipal', 'municipal',
+    'municipal-elections', 'by-elections', 'by-election', 'byelections', 'elections/panchayats',
+    'elections/map', 'election/map', 'panchayats', 'byelection', 'bypolls'
+  ].includes(path)) {
+    let cat = 'LOK_SABHA';
+    if (path === 'elections/map' || path === 'election/map') cat = 'MAP';
+    else if (path.includes('state')) cat = 'ASSEMBLY';
+    else if (path.includes('municipal')) cat = 'MUNICIPAL';
+    else if (path.includes('panchayat')) cat = 'PANCHAYAT';
+    else if (path.includes('by-election') || path.includes('byelection') || path.includes('bypoll')) cat = 'BY_ELECTION';
+    return { ...defaults, activeTab: 'elections', electionCategory: cat, openMapOnElections: path === 'elections/map' || path === 'election/map' };
+  }
+  if (path === 'parliament' || path.startsWith('parliament/')) {
+    return { ...defaults, activeTab: 'parliament' };
+  }
+  if (KNOWN_TABS.includes(path)) {
+    return { ...defaults, activeTab: path };
+  }
+  return { ...defaults, activeTab: 'leader-detail', selectedLeaderSlug: path };
+}
+
 function AppContent() {
   const { isRegisterOpen, openRegisterModal, closeRegisterModal } = useAuth();
-  const [activeTab, setActiveTab] = useState('discussions');
-  const [selectedLeaderSlug, setSelectedLeaderSlug] = useState(null);
-  const [selectedElection, setSelectedElection] = useState(null);
-  const [selectedByElection, setSelectedByElection] = useState(null);
-  const [selectedLive2027, setSelectedLive2027] = useState(null);
-  const [electionCategory, setElectionCategory] = useState('LOK_SABHA');
-  const [lastSelectedState, setLastSelectedState] = useState('Maharashtra');
-  const [lastSelectedYear, setLastSelectedYear] = useState(2024);
-  const [openMapOnElections, setOpenMapOnElections] = useState(false);
-
-  useEffect(() => {
-    // 1. Let the first page finish painting immediately, then load the single
-    //    combined live data packet + lightweight page code in the background.
-    //    (Map files under /maps/* are intentionally NOT prefetched here.)
-    const runBackgroundHydration = () => {
-      loadBootstrapOnce();
-      const saveData = Boolean(navigator?.connection?.saveData);
-      if (!saveData) {
-        import('./pages/Live2027Hub').catch(() => {});
-        import('./pages/Live2027State').catch(() => {});
-        import('./pages/ElectionsHub').catch(() => {});
-        import('./pages/Polls').catch(() => {});
-        import('./pages/KalyanDombivliMunicipal').catch(() => {});
-        import('./pages/ParliamentHub').catch(() => {});
-      }
-    };
-
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      const id = window.requestIdleCallback(runBackgroundHydration, { timeout: 1500 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const timer = setTimeout(runBackgroundHydration, 350);
-    return () => clearTimeout(timer);
-  }, []);
+  const [initRoute] = useState(resolveInitialRoute);
+  const [activeTab, setActiveTab] = useState(initRoute.activeTab);
+  const [selectedLeaderSlug, setSelectedLeaderSlug] = useState(initRoute.selectedLeaderSlug);
+  const [selectedElection, setSelectedElection] = useState(initRoute.selectedElection);
+  const [selectedByElection, setSelectedByElection] = useState(initRoute.selectedByElection);
+  const [selectedLive2027, setSelectedLive2027] = useState(initRoute.selectedLive2027);
+  const [electionCategory, setElectionCategory] = useState(initRoute.electionCategory);
+  const [lastSelectedState, setLastSelectedState] = useState(initRoute.lastSelectedState);
+  const [lastSelectedYear, setLastSelectedYear] = useState(initRoute.lastSelectedYear);
+  const [openMapOnElections, setOpenMapOnElections] = useState(initRoute.openMapOnElections);
 
   useEffect(() => {
     const parseUrlRoute = () => {
@@ -331,8 +374,7 @@ function AppContent() {
 
       <main style={{ flex: 1 }}>
         <ErrorBoundary>
-          <React.Suspense fallback={<div style={{ padding: '48px', textAlign: 'center', fontFamily: 'var(--font-mono)', fontSize: '12px', letterSpacing: '0.1em' }}>TYPESETTING BROADSHEET EDITION...</div>}>
-            {activeTab === 'discussions' && <Home openRegisterModal={openRegisterModal} />}
+          {activeTab === 'discussions' && <Home openRegisterModal={openRegisterModal} />}
             {activeTab === 'polls' && <Polls />}
             {activeTab === 'directory' && <Leaders onSelectLeader={handleSelectLeader} />}
             {activeTab === 'parliament' && <ParliamentHub />}
@@ -419,7 +461,6 @@ function AppContent() {
             {activeTab === 'kdmc-municipal' && (
               <KalyanDombivliMunicipal onNavigate={handleNavigatePath} />
             )}
-          </React.Suspense>
         </ErrorBoundary>
       </main>
 

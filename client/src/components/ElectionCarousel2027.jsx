@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { ELECTIONS_2027 } from '../data/elections2027';
+import { DEFAULT_2027_BASELINES, ELECTIONS_2027 } from '../data/elections2027';
 import RedSentimentMeter from './RedSentimentMeter';
 import { api } from '../api/client';
 import { getCachedBootstrap, loadBootstrapOnce, updateBootstrapMeters } from '../utils/bootstrapCache';
@@ -25,7 +25,10 @@ function buildLocalMeter(leftVotes, rightVotes) {
   const total = left + right;
   const leftPct = total > 0 ? Math.round((left / total) * 100) : 50;
   const rightPct = total > 0 ? 100 - leftPct : 50;
-  const needleValue = total > 0 ? Math.round(((right - left) / total) * 85) : 0;
+  const diffRatio = total > 0 ? (right - left) / total : 0;
+  const needleValue = total > 0
+    ? Math.max(-100, Math.min(100, Math.round(diffRatio * 240)))
+    : 0;
   return { left, right, total, leftPct, rightPct, needleValue };
 }
 
@@ -47,6 +50,7 @@ function ContenderPortrait({ contender, hasVotedState, isSelected, onVote }) {
             alt={contender.name}
             className="ec27-portrait-img"
             loading="lazy"
+            decoding="async"
           />
         ) : (
           <div className="ec27-portrait-placeholder" aria-hidden="true">
@@ -279,10 +283,11 @@ export default function ElectionCarousel2027({ meterOverride = null }) {
 
     // Optimistic meter update so needle & % marks appear instantaneously
     setPulseMeters((prev) => {
-      const curr = prev[pollKey] || { left: 0, right: 0 };
+      const baseline = DEFAULT_2027_BASELINES[pollKey] || { left: 5200, right: 3500 };
+      const curr = prev[pollKey] || baseline;
       const next = buildLocalMeter(
-        (Number(curr.left) || 0) + (side === 'left' ? 1 : 0),
-        (Number(curr.right) || 0) + (side === 'right' ? 1 : 0)
+        Math.max(baseline.left, Number(curr.left) || 0) + (side === 'left' ? 1 : 0),
+        Math.max(baseline.right, Number(curr.right) || 0) + (side === 'right' ? 1 : 0)
       );
       return { ...prev, [pollKey]: next };
     });

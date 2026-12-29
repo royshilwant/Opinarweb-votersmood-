@@ -48,6 +48,26 @@ export function updateBootstrapMeters(pollKey, meterObj) {
   } catch {}
 }
 
+export function hydrateBootstrapMeters(metersMap) {
+  if (!metersMap || typeof metersMap !== 'object') return;
+  const current = getCachedBootstrap() || {};
+  const next = {
+    ...current,
+    live2027Meters: {
+      ...(current.live2027Meters || {}),
+      ...metersMap
+    }
+  };
+  memData = next;
+  memTs = Date.now();
+  try {
+    localStorage.setItem(BOOTSTRAP_KEY, JSON.stringify({ ts: memTs, data: next }));
+  } catch {}
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('opinar-bootstrap-loaded', { detail: next }));
+  }
+}
+
 export function loadBootstrapOnce(force = false) {
   if (!force && memData && (Date.now() - memTs) < BOOTSTRAP_TTL_MS) {
     return Promise.resolve(memData);

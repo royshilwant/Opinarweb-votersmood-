@@ -95,6 +95,8 @@ router.get('/', async (req, res) => {
     pulse: normalizeBillPulse(BILL_PULSE_MEM.get(b.id))
   }));
 
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=600, stale-while-revalidate=3600');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=600, stale-while-revalidate=3600');
   res.json({
     bills: billsWithPulse,
     speeches: ds.speeches || [],

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getLocations as getStaticLocations } from '../services/locations';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
 
@@ -34,7 +35,7 @@ export const api = {
   login: (data) => apiClient.post('/auth/login', data).then(r => r.data),
   signup: (data) => apiClient.post('/auth/register', data).then(r => r.data),
   getMe: () => apiClient.get('/auth/me').then(r => r.data),
-  getLocations: () => apiClient.get('/auth/locations').then(r => r.data),
+  getLocations: () => Promise.resolve(getStaticLocations()),
   updateProfile: (data) => apiClient.put('/auth/profile', data).then(r => r.data),
   updateAvatar: (data) => apiClient.put('/auth/profile/avatar', data).then(r => r.data),
 
@@ -94,6 +95,7 @@ export const api = {
   // Live 2027 Assembly Elections
   getLive2027States: () => apiClient.get('/live-2027/states').then(r => r.data),
   getLive2027State: (stateSlug) => apiClient.get(`/live-2027/${stateSlug}`).then(r => r.data),
+  getLiveState: (stateSlug, limit = 5) => apiClient.get('/live-state', { params: { state: stateSlug, limit } }).then(r => r.data),
   getLive2027Constituency: (stateSlug, constituencySlug) => apiClient.get(`/live-2027/${stateSlug}/${constituencySlug}`).then(r => r.data),
   getLive2027PulseMeters: () => apiClient.get('/live-2027/pulse-meters').then(r => r.data),
   voteLive2027PulseMeter: (data) => apiClient.post('/live-2027/pulse-meters/vote', data).then(r => r.data),

@@ -17,6 +17,7 @@ import insightsRouter from './routes/insights.js';
 import electionsRouter from './routes/elections.js';
 import parliamentRouter from './routes/parliament.js';
 import live2027Router from './routes/live2027.js';
+import liveStateRouter from './routes/liveState.js';
 import partySymbolsRouter from './routes/partySymbols.js';
 import bootstrapRouter from './routes/bootstrap.js';
 
@@ -58,6 +59,7 @@ app.use('/api/elections', electionsRouter);
 app.use('/api/election', electionsRouter);
 app.use('/api/parliament', parliamentRouter);
 app.use('/api/live-2027', live2027Router);
+app.use('/api/live-state', liveStateRouter);
 app.use('/api/party-symbols', partySymbolsRouter);
 app.use('/api/bootstrap', bootstrapRouter);
 

@@ -216,12 +216,11 @@ function normalizePulse(raw) {
   return p;
 }
 
-// GET /api/leaders/pulse/leaderboard - Most rated & highest-approval leaders
-router.get('/pulse/leaderboard', async (req, res) => {
+export async function getLeaderPulseLeaderboardData(limit = 6) {
   if (db && LEADERS_CACHE.length === 0) {
     await syncLeadersFromDB();
   }
-  const limitNum = Math.min(20, Math.max(1, parseInt(req.query.limit, 10) || 6));
+  const limitNum = Math.min(20, Math.max(1, parseInt(limit, 10) || 6));
   const rated = LEADERS_CACHE
     .filter(l => (l.pulse?.totalRatings || 0) > 0 || (l.pulse?.totalBackingVotes || 0) > 0)
     .map(l => ({ ...l, pulse: normalizePulse(l.pulse) }))
@@ -239,7 +238,15 @@ router.get('/pulse/leaderboard', async (req, res) => {
           .map(l => ({ ...l, pulse: normalizePulse(l.pulse) }))
       ];
 
-  res.json({ leaders: fallback, totalRated: rated.length, totalTracked: LEADERS_CACHE.length });
+  return { leaders: fallback, totalRated: rated.length, totalTracked: LEADERS_CACHE.length };
+}
+
+// GET /api/leaders/pulse/leaderboard - Most rated & highest-approval leaders
+router.get('/pulse/leaderboard', async (req, res) => {
+  const payload = await getLeaderPulseLeaderboardData(req.query.limit);
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+  res.json(payload);
 });
 
 // POST /api/leaders/:id/pulse - 1-Tap Citizen Satisfaction, Backing Poll & Issue Priority Feedback

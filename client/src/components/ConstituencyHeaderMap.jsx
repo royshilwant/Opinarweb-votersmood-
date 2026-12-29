@@ -12,6 +12,29 @@ const norm = (s) => {
 let cachedAcGeo = null;
 let acGeoPromise = null;
 
+const acStateCache = new Map();
+const acStatePromises = new Map();
+
+function loadStateAssemblyGeo(stateNorm) {
+  if (!stateNorm) return Promise.resolve(null);
+  if (acStateCache.has(stateNorm)) return Promise.resolve(acStateCache.get(stateNorm));
+  if (acStatePromises.has(stateNorm)) return acStatePromises.get(stateNorm);
+
+  const p = fetch(`/maps/ac/${stateNorm}.geojson`)
+    .then((r) => (r.ok ? r.json() : null))
+    .catch(() => null)
+    .then((slice) => {
+      if (slice?.features?.length) {
+        acStateCache.set(stateNorm, slice);
+        return slice;
+      }
+      return loadAssemblyGeo();
+    });
+
+  acStatePromises.set(stateNorm, p);
+  return p;
+}
+
 function loadAssemblyGeo() {
   if (cachedAcGeo) return Promise.resolve(cachedAcGeo);
   if (!acGeoPromise) {
@@ -101,7 +124,7 @@ export default function ConstituencyHeaderMap({ stateName = '', constituencyName
     const seatTarget = norm(constituencyName);
     const distTarget = norm(districtName);
 
-    loadAssemblyGeo().then((geo) => {
+    loadStateAssemblyGeo(stTarget).then((geo) => {
       if (!active || !geo?.features?.length) return;
       const stFeats = geo.features.filter(
         (f) => norm(f.properties?.state || f.properties?.ST_NAME) === stTarget

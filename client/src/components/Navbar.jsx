@@ -6,11 +6,13 @@ import ProfileModal from './ProfileModal';
 import StreakBadge from './StreakBadge';
 import statesDistrictsData from '../data/india_states_districts.json';
 import municipalData from '../data/municipal_elections_data.json';
+import opinarLogo from '../assets/opinar_logo_vector.svg';
+import live2027Icon from '../assets/live-2027-icon.png';
 
 const Live2027Icon = ({ size = 24 }) => (
   <span className="live-2027-icon-wrap" aria-hidden="true">
     <img
-      src="/images/live-2027-icon.png"
+      src={live2027Icon}
       alt=""
       width={size}
       height={size}
@@ -309,7 +311,7 @@ export default function Navbar({
             className="masthead-brand"
             aria-label="The Opinar — Home"
           >
-            <img src="/opinar_logo_vector.svg" alt="" width="24" height="21" style={{ height: '21px', width: 'auto', objectFit: 'contain' }} />
+            <img src={opinarLogo} alt="" width="24" height="21" style={{ height: '21px', width: 'auto', objectFit: 'contain' }} />
             <span className="masthead-brand-text">The Opinar</span>
           </button>
 

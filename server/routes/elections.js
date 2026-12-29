@@ -345,6 +345,15 @@ function findInArchiveMap(map, stateCandidates, yearNum, constParam) {
   return null;
 }
 
+// Public historical election archives change rarely — cache safely at browser & CDN edge
+router.use((req, res, next) => {
+  if (req.method === 'GET') {
+    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=86400, stale-while-revalidate=86400');
+    res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
+  }
+  next();
+});
+
 // GET /api/elections or /api/election
 router.get(['/', '/summary'], (req, res) => {
   res.json({

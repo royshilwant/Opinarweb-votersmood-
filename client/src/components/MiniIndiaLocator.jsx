@@ -104,7 +104,10 @@ export default function MiniIndiaLocator({
     const seatTarget = norm(constituencyName);
 
     if (isAssembly && stTarget) {
-      fetchGeo('/maps/india_assembly.geojson', 'ac')
+      fetch(`/maps/ac/${stTarget}.geojson`)
+        .then((r) => (r.ok ? r.json() : null))
+        .catch(() => null)
+        .then((slice) => (slice?.features?.length ? slice : fetchGeo('/maps/india_assembly.geojson', 'ac')))
         .then(d => {
           if (!active) return;
           const all = d.features || [];

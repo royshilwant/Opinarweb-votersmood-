@@ -1,12 +1,13 @@
 import partySymbolsMap from '../data/party_symbols_map.json';
+import inlinedPartySymbols from '../data/inlined_party_symbols.json';
 
-// Party logos are served straight from website static files (/party-symbols/*)
-// so they cost 0 Firebase reads and load instantaneously on first paint.
+// Party logos use inlined data URIs for major parties (0 CDN requests)
+// and fall back to website static files (/party-symbols/*) for rare historic parties.
 export function loadPartySymbolsFromDb() {
   return Promise.resolve(partySymbolsMap);
 }
 
-const resolveSymbolUrl = (localUrl) => localUrl || null;
+const resolveSymbolUrl = (localUrl) => (localUrl ? (inlinedPartySymbols[localUrl] || localUrl) : null);
 
 /* Distinguished Broadsheet Monochrome Ink & Greyscale Ramp */
 export const PARTY_COLORS = {
@@ -60,7 +61,7 @@ export const PARTY_SYMBOLS = {
 export const PARTY_FLAGS = Object.fromEntries(
   Object.entries(partySymbolsMap || {})
     .filter(([, v]) => v?.symbolUrl)
-    .map(([k, v]) => [k, v.symbolUrl])
+    .map(([k, v]) => [k, resolveSymbolUrl(v.symbolUrl)])
 );
 
 const ALIAS_MAP = {

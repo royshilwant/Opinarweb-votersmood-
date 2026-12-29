@@ -1,7 +1,18 @@
 import React from 'react';
 
-export default function Footer() {
+export default function Footer({ onNavigatePath }) {
   const year = new Date().getFullYear();
+
+  const handleInternalLink = (e, path) => {
+    e.preventDefault();
+    if (onNavigatePath) {
+      onNavigatePath(path);
+    } else {
+      window.history.pushState({}, '', path);
+      window.dispatchEvent(new Event('popstate'));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
 
   return (
     <footer
@@ -29,7 +40,11 @@ export default function Footer() {
             THE OPINAR GAZETTE
           </span>
           <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '14px', fontFamily: 'var(--font-mono)', fontSize: '10.5px', color: 'var(--ink-slate)' }}>
-            <a href="/privacy-policy" style={{ color: 'var(--ink-black)', textDecoration: 'underline', fontWeight: 600 }}>
+            <a
+              href="/privacy-policy"
+              onClick={(e) => handleInternalLink(e, '/privacy-policy')}
+              style={{ color: 'var(--ink-black)', textDecoration: 'underline', fontWeight: 600 }}
+            >
               Privacy Policy &amp; Terms
             </a>
             <span>© {year} OPINAR GAZETTE · INDEPENDENT CIVIC ARCHIVE</span>

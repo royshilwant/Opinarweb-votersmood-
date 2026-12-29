@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import X from 'lucide-react/dist/esm/icons/x';
-import { ELECTIONS_2027 } from '../data/elections2027';
+import { DEFAULT_2027_BASELINES, ELECTIONS_2027 } from '../data/elections2027';
 import { getPartyFlag } from '../utils/party_utils';
 import { api } from '../api/client';
 import { getCachedBootstrap, loadBootstrapOnce, updateBootstrapMeters } from '../utils/bootstrapCache';
+import yogiImg from '../assets/leaders/yogi-adityanath.jpg';
+import akhileshImg from '../assets/leaders/akhilesh-yadav.jpg';
 
 const STORAGE_KEY = 'opinar_entry_pulse_v1';
 const VARIANT_KEY = 'opinar_entry_pulse_variant';
@@ -29,7 +31,10 @@ function buildLocalMeter(leftVotes, rightVotes) {
   const total = left + right;
   const leftPct = total > 0 ? Math.round((left / total) * 100) : 50;
   const rightPct = total > 0 ? 100 - leftPct : 50;
-  const needleValue = total > 0 ? Math.round(((right - left) / total) * 85) : 0;
+  const diffRatio = total > 0 ? (right - left) / total : 0;
+  const needleValue = total > 0
+    ? Math.max(-100, Math.min(100, Math.round(diffRatio * 240)))
+    : 0;
   return { left, right, total, leftPct, rightPct, needleValue };
 }
 
@@ -93,9 +98,10 @@ export default function EntryPulseCard() {
   const [hoverSide, setHoverSide] = useState(null); // 'left' | 'right' | null
   const [choice, setChoice] = useState(null); // 'candidate_a' | 'candidate_b' | 'bjp' | 'sp' | null
   const [targetAngle, setTargetAngle] = useState(0);
-  const [meter, setMeter] = useState(null);
 
   const pollKey = `entry_${variant}`;
+  const baseline = DEFAULT_2027_BASELINES[pollKey] || { left: 6280, right: 4170 };
+  const [meter, setMeter] = useState(() => buildLocalMeter(baseline.left, baseline.right));
   const matchup = ELECTIONS_2027[0];
   const isPartyVariant = variant === 'bjp_vs_sp';
 
@@ -106,18 +112,31 @@ export default function EntryPulseCard() {
     if (cachedMeter && typeof cachedMeter === 'object') {
       setMeter(cachedMeter);
     }
-    loadBootstrapOnce()
-      .then((boot) => {
-        if (!active) return;
-        const serverMeter = boot?.live2027Meters?.[pollKey];
-        if (serverMeter && typeof serverMeter === 'object') {
-          setMeter(serverMeter);
-        }
-      })
-      .catch(() => {
-        // Fallback to local tally if API is unavailable
-      });
-    return () => { active = false; };
+    const onBootstrap = (e) => {
+      const m = e?.detail?.live2027Meters?.[pollKey];
+      if (active && m && typeof m === 'object') setMeter(m);
+    };
+    window.addEventListener('opinar-bootstrap-loaded', onBootstrap);
+
+    // On /live-2027/:state, /api/live-state already returns meters in one batched request
+    const onLiveStateRoute = typeof window !== 'undefined' && /^\/live-2027\/[^/]+\/?$/.test(window.location.pathname);
+    if (!onLiveStateRoute) {
+      loadBootstrapOnce()
+        .then((boot) => {
+          if (!active) return;
+          const serverMeter = boot?.live2027Meters?.[pollKey];
+          if (serverMeter && typeof serverMeter === 'object') {
+            setMeter(serverMeter);
+          }
+        })
+        .catch(() => {
+          // Fallback to local tally if API is unavailable
+        });
+    }
+    return () => {
+      active = false;
+      window.removeEventListener('opinar-bootstrap-loaded', onBootstrap);
+    };
   }, [mounted, pollKey]);
 
   const leftOption = isPartyVariant
@@ -130,7 +149,7 @@ export default function EntryPulseCard() {
     : {
         key: 'candidate_a',
         name: matchup?.incumbent?.name || 'Yogi Adityanath',
-        imageUrl: matchup?.incumbent?.imageUrl || '/images/leaders/yogi-adityanath.jpg',
+        imageUrl: matchup?.incumbent?.imageUrl || yogiImg,
         isLogo: false
       };
 
@@ -144,7 +163,7 @@ export default function EntryPulseCard() {
     : {
         key: 'candidate_b',
         name: matchup?.lop?.name || 'Akhilesh Yadav',
-        imageUrl: matchup?.lop?.imageUrl || '/images/leaders/akhilesh-yadav.jpg',
+        imageUrl: matchup?.lop?.imageUrl || akhileshImg,
         isLogo: false
       };
 
@@ -176,9 +195,9 @@ export default function EntryPulseCard() {
     setChoice(optionKey);
 
     // Local fallback tally + immediate optimistic meter shift
-    const localTally = recordVariantTally(variant, optionKey);
-    const baseLeft = meter && meter.total >= 0 ? Number(meter.left) || 0 : (Number(localTally[leftOption.key]) || 0) - (side === 'left' ? 1 : 0);
-    const baseRight = meter && meter.total >= 0 ? Number(meter.right) || 0 : (Number(localTally[rightOption.key]) || 0) - (side === 'right' ? 1 : 0);
+    recordVariantTally(variant, optionKey);
+    const baseLeft = Math.max(baseline.left, Number(meter?.left) || 0);
+    const baseRight = Math.max(baseline.right, Number(meter?.right) || 0);
     const optimistic = buildLocalMeter(
       baseLeft + (side === 'left' ? 1 : 0),
       baseRight + (side === 'right' ? 1 : 0)
@@ -211,11 +230,11 @@ export default function EntryPulseCard() {
         // Keep optimistic local meter
       });
 
-    // Wait 2.7s after needle shift, then fade out smoothly
+    // Wait 3.5s after needle shift so user clearly sees the bent meter & percentages
     setTimeout(() => {
       setFadingOut(true);
       setTimeout(() => setMounted(false), 420);
-    }, 2700);
+    }, 3500);
   };
 
   if (!mounted) return null;
@@ -279,6 +298,7 @@ export default function EntryPulseCard() {
               <img
                 src={leftOption.imageUrl}
                 alt={leftOption.name}
+                decoding="async"
                 className={leftOption.isLogo ? 'party-symbol-img' : undefined}
                 style={leftOption.isLogo ? { objectFit: 'contain' } : undefined}
               />
@@ -402,6 +422,7 @@ export default function EntryPulseCard() {
               <img
                 src={rightOption.imageUrl}
                 alt={rightOption.name}
+                decoding="async"
                 className={rightOption.isLogo ? 'party-symbol-img' : undefined}
                 style={rightOption.isLogo ? { objectFit: 'contain' } : undefined}
               />

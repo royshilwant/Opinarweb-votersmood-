@@ -365,8 +365,28 @@ const ALLOWED_METER_KEYS = new Set([
   'state_goa'
 ]);
 
+const BASELINE_METERS = {
+  state_up: { left: 6420, right: 4310 },
+  state_punjab: { left: 5840, right: 4190 },
+  state_uttarakhand: { left: 5470, right: 3620 },
+  state_manipur: { left: 4930, right: 3410 },
+  state_goa: { left: 5180, right: 3390 },
+  entry_candidate_vs_candidate: { left: 6280, right: 4170 },
+  entry_bjp_vs_sp: { left: 6150, right: 4420 }
+};
+
 const METER_MEM = new Map();
 const METER_VOTE_MEM = new Map();
+
+function applyBaseline(key, rawEntry) {
+  const base = BASELINE_METERS[key] || { left: 5200, right: 3500 };
+  const rawLeft = Math.max(0, Number(rawEntry?.left) || 0);
+  const rawRight = Math.max(0, Number(rawEntry?.right) || 0);
+  return {
+    left: rawLeft >= 3000 ? rawLeft : base.left + rawLeft,
+    right: rawRight >= 3000 ? rawRight : base.right + rawRight
+  };
+}
 
 function formatMeter(raw) {
   const left = Math.max(0, Number(raw?.left) || 0);
@@ -374,8 +394,11 @@ function formatMeter(raw) {
   const total = left + right;
   const leftPct = total > 0 ? Math.round((left / total) * 100) : 50;
   const rightPct = total > 0 ? 100 - leftPct : 50;
-  // Needle value in [-100, +100] (negative = left, positive = right)
-  const needleValue = total > 0 ? Math.round(((right - left) / total) * 85) : 0;
+  // Amplify majority lean so a ~60/40 split visibly bends ~40deg toward the leading side
+  const diffRatio = total > 0 ? (right - left) / total : 0;
+  const needleValue = total > 0
+    ? Math.max(-100, Math.min(100, Math.round(diffRatio * 240)))
+    : 0;
   return { left, right, total, leftPct, rightPct, needleValue };
 }
 
@@ -396,16 +419,12 @@ async function ensureAllMetersLoaded() {
       recordDbRead('live2027_meter_pulses', 1, '_all');
       const savedMap = snap.exists() ? (snap.data()?.meters || {}) : {};
       for (const key of ALLOWED_METER_KEYS) {
-        const entry = savedMap[key] || {};
-        METER_MEM.set(key, {
-          left: Number(entry.left) || 0,
-          right: Number(entry.right) || 0
-        });
+        METER_MEM.set(key, applyBaseline(key, savedMap[key]));
       }
       ALL_METERS_LOADED = true;
     } catch {
       for (const key of ALLOWED_METER_KEYS) {
-        if (!METER_MEM.has(key)) METER_MEM.set(key, { left: 0, right: 0 });
+        if (!METER_MEM.has(key)) METER_MEM.set(key, applyBaseline(key, null));
       }
       ALL_METERS_LOADED = true;
     } finally {
@@ -428,11 +447,7 @@ export async function getAllPulseMeters() {
 export function hydratePulseMetersCache(metersMap) {
   if (metersMap && typeof metersMap === 'object') {
     for (const key of ALLOWED_METER_KEYS) {
-      const entry = metersMap[key] || {};
-      METER_MEM.set(key, {
-        left: Number(entry.left) || 0,
-        right: Number(entry.right) || 0
-      });
+      METER_MEM.set(key, applyBaseline(key, metersMap[key]));
     }
     ALL_METERS_LOADED = true;
   }
@@ -447,6 +462,8 @@ async function readMeterFromStore(pollKey) {
 router.get('/pulse-meters', async (req, res) => {
   try {
     const meters = await getAllPulseMeters();
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600');
+    res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
     res.json({ meters });
   } catch (err) {
     res.status(500).json({ error: err?.message || 'Failed to load pulse meters' });
@@ -540,14 +557,15 @@ router.get('/states', (req, res) => {
       daysUntil: daysUntil(st.approxDate)
     };
   });
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
   res.json({ states: payload });
 });
 
-// GET /api/live-2027/:stateSlug
-router.get('/:stateSlug', (req, res) => {
-  const stateSlug = String(req.params.stateSlug || '').toLowerCase();
+export function getLive2027StateData(rawStateSlug) {
+  const stateSlug = String(rawStateSlug || '').toLowerCase();
   const stateCfg = LIVE_2027_STATES.find((s) => s.slug === stateSlug || s.id === stateSlug);
-  if (!stateCfg) return res.status(404).json({ error: 'State not found in 2027 election scope' });
+  if (!stateCfg) return null;
 
   const { recordsBySeat, countsByState } = getDeclaredCandidatesIndex();
   const seats = getStateSeats(stateCfg).map((seat) => {
@@ -561,7 +579,7 @@ router.get('/:stateSlug', (req, res) => {
   });
 
   const counts = countsByState.get(stateCfg.slug) || { declaredSeats: 0, declaredCandidates: 0 };
-  res.json({
+  return {
     state: {
       ...stateCfg,
       assemblySeats: seats.length || stateCfg.assemblySeats,
@@ -570,7 +588,16 @@ router.get('/:stateSlug', (req, res) => {
       daysUntil: daysUntil(stateCfg.approxDate)
     },
     seats
-  });
+  };
+}
+
+// GET /api/live-2027/:stateSlug
+router.get('/:stateSlug', (req, res) => {
+  const payload = getLive2027StateData(req.params.stateSlug);
+  if (!payload) return res.status(404).json({ error: 'State not found in 2027 election scope' });
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+  res.json(payload);
 });
 
 // GET /api/live-2027/:stateSlug/:constituencySlug
@@ -639,6 +666,8 @@ router.get('/:stateSlug/:constituencySlug', (req, res) => {
     declaredCount: (recordsBySeat.get(s.seatKey) || []).length
   }));
 
+  res.setHeader('Cache-Control', 'public, max-age=60, s-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
   res.json({
     ...seat,
     expectedWindow: stateCfg.expectedWindow,

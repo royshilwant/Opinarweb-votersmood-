@@ -213,6 +213,8 @@ router.get('/user-votes', verifyAuthToken, requireAuth, async (req, res) => {
 
 // GET /api/polls/official?category=... - Fetch official election polls from Firestore DB
 router.get('/official', async (req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=600');
+  res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
   const { category } = req.query;
   try {
     if (db) {

@@ -18,6 +18,7 @@ import electionsRouter from './routes/elections.js';
 import parliamentRouter from './routes/parliament.js';
 import live2027Router from './routes/live2027.js';
 import partySymbolsRouter from './routes/partySymbols.js';
+import bootstrapRouter from './routes/bootstrap.js';
 
 dotenv.config();
 
@@ -58,6 +59,7 @@ app.use('/api/election', electionsRouter);
 app.use('/api/parliament', parliamentRouter);
 app.use('/api/live-2027', live2027Router);
 app.use('/api/party-symbols', partySymbolsRouter);
+app.use('/api/bootstrap', bootstrapRouter);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

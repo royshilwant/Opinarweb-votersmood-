@@ -3,7 +3,8 @@ import fs from 'fs';
 import path from 'path';
 import zlib from 'zlib';
 import { fileURLToPath } from 'url';
-import { getDb } from '../config/firebase-admin.js';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { db } from '../config/firebase.js';
 import { recordDbRead, recordDbWrite, recordCacheHit } from '../utils/dbStats.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -390,11 +391,10 @@ async function ensureAllMetersLoaded() {
 
   ALL_METERS_IN_FLIGHT = (async () => {
     try {
-      const db = await getDb();
-      // Single-document read for ALL 7 meters (replaces 7 individual reads!)
-      const snap = await db.collection('live2027_meter_pulses').doc('_all').get();
+      // Uses Firebase Web SDK so live Vercel deploys actually read/persist meters!
+      const snap = await getDoc(doc(db, 'live2027_meter_pulses', '_all'));
       recordDbRead('live2027_meter_pulses', 1, '_all');
-      const savedMap = snap && snap.exists ? (snap.data()?.meters || {}) : {};
+      const savedMap = snap.exists() ? (snap.data()?.meters || {}) : {};
       for (const key of ALLOWED_METER_KEYS) {
         const entry = savedMap[key] || {};
         METER_MEM.set(key, {
@@ -416,6 +416,28 @@ async function ensureAllMetersLoaded() {
   return ALL_METERS_IN_FLIGHT;
 }
 
+export async function getAllPulseMeters() {
+  await ensureAllMetersLoaded();
+  const meters = {};
+  for (const key of ALLOWED_METER_KEYS) {
+    meters[key] = formatMeter(METER_MEM.get(key));
+  }
+  return meters;
+}
+
+export function hydratePulseMetersCache(metersMap) {
+  if (metersMap && typeof metersMap === 'object') {
+    for (const key of ALLOWED_METER_KEYS) {
+      const entry = metersMap[key] || {};
+      METER_MEM.set(key, {
+        left: Number(entry.left) || 0,
+        right: Number(entry.right) || 0
+      });
+    }
+    ALL_METERS_LOADED = true;
+  }
+}
+
 async function readMeterFromStore(pollKey) {
   await ensureAllMetersLoaded();
   return METER_MEM.get(pollKey) || { left: 0, right: 0 };
@@ -424,18 +446,14 @@ async function readMeterFromStore(pollKey) {
 // GET /api/live-2027/pulse-meters (1 single Firestore read total, then 0 from cache)
 router.get('/pulse-meters', async (req, res) => {
   try {
-    await ensureAllMetersLoaded();
-    const meters = {};
-    for (const key of ALLOWED_METER_KEYS) {
-      meters[key] = formatMeter(METER_MEM.get(key));
-    }
+    const meters = await getAllPulseMeters();
     res.json({ meters });
   } catch (err) {
     res.status(500).json({ error: err?.message || 'Failed to load pulse meters' });
   }
 });
 
-// POST /api/live-2027/pulse-meters/vote
+// POST /api/live-2027/pulse-meters/vote (STRICT 1 vote forever per voterToken per pollKey)
 router.post('/pulse-meters/vote', async (req, res) => {
   try {
     const { pollKey, side, voterToken } = req.body || {};
@@ -453,12 +471,11 @@ router.post('/pulse-meters/vote', async (req, res) => {
     const voteDocId = `${cleanToken}_${pollKey}`;
     let existingSide = METER_VOTE_MEM.get(voteDocId) || null;
 
-    if (!existingSide) {
+    if (!existingSide && db) {
       try {
-        const db = await getDb();
-        const vSnap = await db.collection('live2027_meter_votes').doc(voteDocId).get();
+        const vSnap = await getDoc(doc(db, 'live2027_meter_votes', voteDocId));
         recordDbRead('live2027_meter_votes', 1, voteDocId);
-        if (vSnap && vSnap.exists) {
+        if (vSnap.exists()) {
           existingSide = vSnap.data()?.side || null;
           if (existingSide) METER_VOTE_MEM.set(voteDocId, existingSide);
         }
@@ -477,22 +494,30 @@ router.post('/pulse-meters/vote', async (req, res) => {
     METER_MEM.set(pollKey, current);
     METER_VOTE_MEM.set(voteDocId, side);
 
-    try {
-      const db = await getDb();
-      await Promise.all([
-        db.collection('live2027_meter_pulses').doc('_all').set(
-          { meters: { [pollKey]: { left: current.left, right: current.right } }, updatedAt: nowIso },
-          { merge: true }
-        ),
-        db.collection('live2027_meter_votes').doc(voteDocId).set(
-          { pollKey, side, votedAt: nowIso },
-          { merge: true }
-        )
-      ]);
-      recordDbWrite('live2027_meter_pulses', 1, `_all.${pollKey}`);
-      recordDbWrite('live2027_meter_votes', 1, voteDocId);
-    } catch {
-      // keep in-memory result so UX stays responsive
+    if (db) {
+      try {
+        await Promise.all([
+          setDoc(
+            doc(db, 'live2027_meter_pulses', '_all'),
+            { meters: { [pollKey]: { left: current.left, right: current.right } }, updatedAt: nowIso },
+            { merge: true }
+          ),
+          setDoc(
+            doc(db, 'live2027_meter_votes', voteDocId),
+            { pollKey, side, votedAt: nowIso },
+            { merge: true }
+          ),
+          setDoc(
+            doc(db, 'app_snapshots', 'public_state'),
+            { live2027Meters: { [pollKey]: formatMeter(current) }, updatedAt: nowIso },
+            { merge: true }
+          )
+        ]);
+        recordDbWrite('live2027_meter_pulses', 1, `_all.${pollKey}`);
+        recordDbWrite('live2027_meter_votes', 1, voteDocId);
+      } catch {
+        // keep in-memory result so UX stays responsive
+      }
     }
 
     res.json({ alreadyVoted: false, side, meter: formatMeter(current) });

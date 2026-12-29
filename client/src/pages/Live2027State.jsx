@@ -8,6 +8,7 @@ import { getVibrantPartyColor } from '../utils/party_utils';
 import PartyBadge from '../components/PartyBadge';
 import RedSentimentMeter from '../components/RedSentimentMeter';
 import { ELECTIONS_2027 } from '../data/elections2027';
+import { getCachedBootstrap, loadBootstrapOnce, updateBootstrapMeters } from '../utils/bootstrapCache';
 
 function getVoterToken() {
   try {
@@ -54,17 +55,30 @@ export default function Live2027State({ stateSlug, onBack, onSelectConstituency 
 
   useEffect(() => {
     let active = true;
-    api.getLive2027PulseMeters()
-      .then((res) => {
+    const cachedMeters = getCachedBootstrap()?.live2027Meters;
+    if (cachedMeters && typeof cachedMeters === 'object') {
+      setPulseMeters(cachedMeters);
+    }
+    const onBootstrap = (e) => {
+      const m = e?.detail?.live2027Meters;
+      if (active && m && typeof m === 'object') setPulseMeters(m);
+    };
+    window.addEventListener('opinar-bootstrap-loaded', onBootstrap);
+
+    loadBootstrapOnce()
+      .then((boot) => {
         if (!active) return;
-        if (res?.meters && typeof res.meters === 'object') {
-          setPulseMeters(res.meters);
+        if (boot?.live2027Meters && typeof boot.live2027Meters === 'object') {
+          setPulseMeters(boot.live2027Meters);
         }
       })
       .catch(() => {
         // Fallback to localStorage only
       });
-    return () => { active = false; };
+    return () => {
+      active = false;
+      window.removeEventListener('opinar-bootstrap-loaded', onBootstrap);
+    };
   }, []);
 
   useEffect(() => {
@@ -150,6 +164,7 @@ export default function Live2027State({ stateSlug, onBack, onSelectConstituency 
       .then((res) => {
         if (res?.meter && typeof res.meter === 'object') {
           setPulseMeters((prev) => ({ ...prev, [pollKey]: res.meter }));
+          updateBootstrapMeters(pollKey, res.meter);
         }
       })
       .catch(() => {
@@ -256,6 +271,7 @@ export default function Live2027State({ stateSlug, onBack, onSelectConstituency 
                 showPercentages={Boolean(selectedMeterSide)}
                 leftPct={meterLeftPct}
                 rightPct={meterRightPct}
+                totalVotes={liveMeter && liveMeter.total > 0 ? liveMeter.total : (selectedMeterSide ? 1 : 0)}
               />
             </div>
           )}

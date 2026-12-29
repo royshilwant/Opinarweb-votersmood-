@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ELECTIONS_2027 } from '../data/elections2027';
 import RedSentimentMeter from './RedSentimentMeter';
 import { api } from '../api/client';
+import { getCachedBootstrap, loadBootstrapOnce, updateBootstrapMeters } from '../utils/bootstrapCache';
 
 const STORAGE_KEY = 'opinar_2027_state_votes';
 
@@ -137,11 +138,22 @@ export default function ElectionCarousel2027({ meterOverride = null }) {
     window.addEventListener('popstate', syncParams);
 
     let active = true;
-    api.getLive2027PulseMeters()
-      .then((res) => {
+    const cachedMeters = getCachedBootstrap()?.live2027Meters;
+    if (cachedMeters && typeof cachedMeters === 'object') {
+      setPulseMeters(cachedMeters);
+    }
+
+    const onBootstrap = (e) => {
+      const m = e?.detail?.live2027Meters;
+      if (active && m && typeof m === 'object') setPulseMeters(m);
+    };
+    window.addEventListener('opinar-bootstrap-loaded', onBootstrap);
+
+    loadBootstrapOnce()
+      .then((boot) => {
         if (!active) return;
-        if (res?.meters && typeof res.meters === 'object') {
-          setPulseMeters(res.meters);
+        if (boot?.live2027Meters && typeof boot.live2027Meters === 'object') {
+          setPulseMeters(boot.live2027Meters);
         }
       })
       .catch(() => {
@@ -151,6 +163,7 @@ export default function ElectionCarousel2027({ meterOverride = null }) {
     return () => {
       active = false;
       window.removeEventListener('popstate', syncParams);
+      window.removeEventListener('opinar-bootstrap-loaded', onBootstrap);
     };
   }, []);
 
@@ -282,6 +295,7 @@ export default function ElectionCarousel2027({ meterOverride = null }) {
       .then((res) => {
         if (res?.meter && typeof res.meter === 'object') {
           setPulseMeters((prev) => ({ ...prev, [pollKey]: res.meter }));
+          updateBootstrapMeters(pollKey, res.meter);
         }
       })
       .catch(() => {
@@ -396,6 +410,7 @@ export default function ElectionCarousel2027({ meterOverride = null }) {
                     showPercentages={hasVotedState}
                     leftPct={leftPct}
                     rightPct={rightPct}
+                    totalVotes={liveMeter && liveMeter.total > 0 ? liveMeter.total : (hasVotedState ? 1 : 0)}
                   />
                 </div>
 

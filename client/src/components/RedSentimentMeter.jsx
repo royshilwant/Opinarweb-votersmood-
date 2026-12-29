@@ -9,27 +9,32 @@ export default function RedSentimentMeter({
   selectedSide = null,
   showPercentages = false,
   leftPct = null,
-  rightPct = null
+  rightPct = null,
+  totalVotes = null
 }) {
   const numericValue = Number.isFinite(Number(value)) ? Number(value) : 0;
   const clamped = Math.max(-100, Math.min(100, numericValue));
-  const angle = (clamped / 100) * 85;
+  const isUnlocked = Boolean(showPercentages);
+  // Before voting, keep the meter needle locked straight at neutral (0°) so results stay hidden
+  const angle = isUnlocked ? (clamped / 100) * 85 : 0;
+  const safeTotal = typeof totalVotes === 'number' && totalVotes > 0 ? totalVotes : 0;
 
-  const statusText =
-    clamped < -5
-      ? `Leans ${leftLabel}`
-      : clamped > 5
-      ? `Leans ${rightLabel}`
-      : 'Neutral';
+  const statusText = !isUnlocked
+    ? 'Locked — vote to unlock pulse'
+    : clamped < -5
+    ? `Leans ${leftLabel}`
+    : clamped > 5
+    ? `Leans ${rightLabel}`
+    : 'Neutral';
 
   return (
     <div
       className="red-meter"
       role="img"
-      aria-label={`Sentiment pulse meter: ${statusText} (${clamped})`}
+      aria-label={`Sentiment pulse meter: ${statusText}`}
     >
       <svg
-        viewBox="0 0 200 116"
+        viewBox="0 0 200 128"
         className="red-meter-svg"
         aria-hidden="true"
       >
@@ -37,37 +42,45 @@ export default function RedSentimentMeter({
         <path
           d="M 20 100 A 80 80 0 0 1 180 100"
           fill="none"
-          stroke="#E5E5E5"
+          stroke={isUnlocked ? '#E5E5E5' : '#EFECE6'}
           strokeWidth="12"
           strokeLinecap="round"
         />
 
         {/* Calibration Ticks */}
-        <line x1="20" y1="100" x2="32" y2="100" stroke="#A3A3A3" strokeWidth="1.5" />
-        <line x1="43.4" y1="43.4" x2="51.9" y2="51.9" stroke="#A3A3A3" strokeWidth="1.5" />
-        <line x1="100" y1="12" x2="100" y2="27" stroke="#111111" strokeWidth="2" />
-        <line x1="156.6" y1="43.4" x2="148.1" y2="51.9" stroke="#A3A3A3" strokeWidth="1.5" />
-        <line x1="180" y1="100" x2="168" y2="100" stroke="#A3A3A3" strokeWidth="1.5" />
+        <line x1="20" y1="100" x2="32" y2="100" stroke="#A3A3A3" strokeWidth="1.5" opacity={isUnlocked ? 1 : 0.45} />
+        <line x1="43.4" y1="43.4" x2="51.9" y2="51.9" stroke="#A3A3A3" strokeWidth="1.5" opacity={isUnlocked ? 1 : 0.45} />
+        <line x1="100" y1="12" x2="100" y2="27" stroke="#111111" strokeWidth="2" opacity={isUnlocked ? 1 : 0.4} />
+        <line x1="156.6" y1="43.4" x2="148.1" y2="51.9" stroke="#A3A3A3" strokeWidth="1.5" opacity={isUnlocked ? 1 : 0.45} />
+        <line x1="180" y1="100" x2="168" y2="100" stroke="#A3A3A3" strokeWidth="1.5" opacity={isUnlocked ? 1 : 0.45} />
 
-        {/* Animated Crimson Needle */}
+        {/* Subtle Scale Reference Marks around the arc */}
+        <text x="100" y="7" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="7" fontWeight="600" fill="#737373" opacity={isUnlocked ? 1 : 0.45}>50%</text>
+        <text x="34" y="36" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="6.5" fontWeight="600" fill="#9CA3AF" opacity={isUnlocked ? 1 : 0.45}>75%</text>
+        <text x="166" y="36" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="6.5" fontWeight="600" fill="#9CA3AF" opacity={isUnlocked ? 1 : 0.45}>75%</text>
+        <text x="8" y="98" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="6" fontWeight="600" fill="#9CA3AF" opacity={isUnlocked ? 1 : 0.45}>100</text>
+        <text x="192" y="98" textAnchor="middle" fontFamily="var(--font-mono)" fontSize="6" fontWeight="600" fill="#9CA3AF" opacity={isUnlocked ? 1 : 0.45}>100</text>
+
+        {/* Animated Needle (muted/locked pre-vote, crimson post-vote) */}
         <g
           className="red-meter-needle"
           style={{
             transform: `rotate(${angle}deg)`,
-            transformOrigin: '100px 100px'
+            transformOrigin: '100px 100px',
+            opacity: isUnlocked ? 1 : 0.35
           }}
         >
-          <polygon points="96,100 104,100 100,23" fill="#DC2626" />
-          <circle cx="100" cy="100" r="8.5" fill="#111111" />
-          <circle cx="100" cy="100" r="3.5" fill="#DC2626" />
+          <polygon points="96,100 104,100 100,23" fill={isUnlocked ? '#DC2626' : '#737373'} />
+          <circle cx="100" cy="100" r="8.5" fill={isUnlocked ? '#111111' : '#737373'} />
+          <circle cx="100" cy="100" r="3.5" fill={isUnlocked ? '#DC2626' : '#E5E5E5'} />
         </g>
 
-        {/* Minimal post-vote percentage reference marks inside meter arc */}
-        {showPercentages && typeof leftPct === 'number' && typeof rightPct === 'number' && (
+        {/* Pre-vote lock prompt OR Post-vote percentage & vote count */}
+        {isUnlocked && typeof leftPct === 'number' && typeof rightPct === 'number' ? (
           <>
             <text
               x="26"
-              y="114"
+              y="119"
               textAnchor="middle"
               fontFamily="var(--font-mono)"
               fontSize="10.5"
@@ -76,9 +89,22 @@ export default function RedSentimentMeter({
             >
               {`${leftPct}%`}
             </text>
+            {safeTotal > 0 && (
+              <text
+                x="100"
+                y="120"
+                textAnchor="middle"
+                fontFamily="var(--font-mono)"
+                fontSize="8.2"
+                fontWeight="700"
+                fill="#525252"
+              >
+                {`${safeTotal.toLocaleString()} ${safeTotal === 1 ? 'vote' : 'votes'}`}
+              </text>
+            )}
             <text
               x="174"
-              y="114"
+              y="119"
               textAnchor="middle"
               fontFamily="var(--font-mono)"
               fontSize="10.5"
@@ -88,6 +114,21 @@ export default function RedSentimentMeter({
               {`${rightPct}%`}
             </text>
           </>
+        ) : (
+          <text
+            x="100"
+            y="120"
+            textAnchor="middle"
+            fontFamily="var(--font-mono)"
+            fontSize="8"
+            fontWeight="700"
+            fill="#737373"
+            letterSpacing="0.3"
+          >
+            {safeTotal > 0
+              ? `Vote to unlock · ${safeTotal.toLocaleString()} voted`
+              : 'Vote to see pulse'}
+          </text>
         )}
       </svg>
 

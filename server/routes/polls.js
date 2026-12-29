@@ -81,7 +81,7 @@ const syncCommunityPollsFromDB = async (force = false) => {
   return communityInFlight;
 };
 
-syncOfficialElectionsFromDB();
+// Lazy-loaded via /api/bootstrap snapshot (0 eager reads on server boot!)
 // Community polls paused (0 Firestore reads until re-enabled)
 
 // GET /api/polls/signals - Live Polling Signals (TTL-cached, reuses posts memory cache)
@@ -128,12 +128,9 @@ router.get('/signals', async (req, res) => {
           return `• ${voterType} from ${loc} voted ${timeAgo}`;
         });
 
-        // 3. Reuse cached posts in memory (saves up to 100 Firestore reads per call!)
+        // 3. Reuse already-cached posts in memory only (do NOT scan 100 posts on cold start!)
         const cachedPosts = getCachedPosts();
-        const postsSource = cachedPosts.length > 0
-          ? cachedPosts
-          : (await getDocs(query(collection(db, 'posts'), limit(100)))).docs.map(d => d.data());
-        postsSource.forEach(p => {
+        cachedPosts.forEach(p => {
           if (p.topicTag) hashtags.add(`#${p.topicTag.replace(/^#/, '')}`);
           if (p.targetLeaderName) {
             const constiName = p.targetLeaderName.replace(/ *\([^)]*\) */g, "");
@@ -567,5 +564,43 @@ router.delete('/community/:id', verifyAuthToken, requireAdmin, async (req, res) 
     res.json({ success: true, id });
   }
 });
+
+export async function getOfficialElectionsSnapshot() {
+  await syncOfficialElectionsFromDB();
+  return [...officialElectionsCache];
+}
+
+export function hydrateOfficialElectionsCache(list) {
+  if (Array.isArray(list) && list.length > 0) {
+    officialElectionsCache = list;
+    officialFetchedAt = Date.now();
+  }
+}
+
+export function computeSignalsFromPolls(pollsList = officialElectionsCache) {
+  let totalVotes = 0;
+  let residentTotal = 0;
+  let observerTotal = 0;
+  (pollsList || []).forEach(d => {
+    const rVotes = Object.values(d.residentVotes || {}).reduce((a, b) => a + b, 0);
+    const oVotes = Object.values(d.observerVotes || {}).reduce((a, b) => a + b, 0);
+    residentTotal += rVotes;
+    observerTotal += oVotes;
+    totalVotes += (d.totalVotes || (rVotes + oVotes));
+  });
+  const resPct = totalVotes > 0 ? Math.round((residentTotal / totalVotes) * 100) : 50;
+  return {
+    pollingStats: {
+      totalVotes,
+      residentVoters: residentTotal,
+      residentPct: resPct,
+      observerVoters: observerTotal,
+      observerPct: 100 - resPct
+    },
+    recentActivity: [],
+    discussedConstituencies: [],
+    trendingHashtags: ['#ELECTIONS2026', '#CIVICFEEDBACK', '#PUBLICVOICE']
+  };
+}
 
 export default router;

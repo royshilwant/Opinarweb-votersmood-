@@ -111,7 +111,7 @@ export default function Polls() {
         <h1 style={{ fontFamily: 'var(--font-serif)', fontSize: '18px', fontWeight: 800, color: 'var(--ink-black)', margin: 0, lineHeight: 1.2 }}>
           Public Sentiment Polls &amp; Approval Rankings
         </h1>
-        <div className="mobile-scroll-tabs">
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
           {['All', 'National Elections', 'State Elections', 'By-Elections', 'Approval Standings'].map((tab) => {
             const active = categoryFilter === tab;
             return (
